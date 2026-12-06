@@ -86,7 +86,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('স্বাগতম'), findsOneWidget);
     expect(find.textContaining('ফার্মেসি'), findsOneWidget);
-  })
+  });
 
   testWidgets('সাইনআপে নাম, নম্বর, ইমেইল, পাসওয়ার্ড; নাম সেটআপে বসে যায়',
       (t) async {
