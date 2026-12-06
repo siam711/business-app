@@ -3,17 +3,22 @@ import 'package:business_app/core/database/database_providers.dart';
 import 'package:business_app/features/auth/application/auth_providers.dart';
 import 'package:business_app/features/business/application/business_providers.dart';
 import 'package:business_app/features/business/domain/business.dart';
+import 'package:business_app/features/profile/application/profile_providers.dart';
+import 'package:business_app/features/profile/domain/profile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fakes/fakes.dart';
 
-Widget _app(FakeAuthRepository auth, FakeBusinessRepository biz) =>
+Widget _app(FakeAuthRepository auth, FakeBusinessRepository biz,
+        [FakeProfileRepository? profile]) =>
     ProviderScope(
       overrides: [
         authRepositoryProvider.overrideWithValue(auth),
         businessRepositoryProvider.overrideWithValue(biz),
+        profileRepositoryProvider
+            .overrideWithValue(profile ?? FakeProfileRepository()),
         launchCountProvider.overrideWith((ref) async => 3),
       ],
       child: const BusinessApp(),
@@ -23,7 +28,7 @@ void main() {
   testWidgets('লগইন ছাড়া লগইন স্ক্রিন', (t) async {
     await t.pumpWidget(_app(FakeAuthRepository(), FakeBusinessRepository()));
     await t.pumpAndSettle();
-    expect(find.text('লগইন করুন'), findsOneWidget);
+    expect(find.text('আপনার অ্যাকাউন্টে লগইন করুন'), findsOneWidget);
   });
 
   testWidgets('ভুল ইমেইল হলে ত্রুটি, লগইন হয় না', (t) async {
@@ -81,5 +86,53 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('স্বাগতম'), findsOneWidget);
     expect(find.textContaining('ফার্মেসি'), findsOneWidget);
+  })
+
+  testWidgets('সাইনআপে নাম, নম্বর, ইমেইল, পাসওয়ার্ড; নাম সেটআপে বসে যায়',
+      (t) async {
+    final auth = FakeAuthRepository();
+    await t.pumpWidget(_app(
+      auth,
+      FakeBusinessRepository(),
+      FakeProfileRepository(
+          const Profile(fullName: 'করিম', phone: '01712345678')),
+    ));
+    await t.pumpAndSettle();
+    // লগইনে শুধু ২টি ঘর
+    expect(find.byType(TextFormField), findsNWidgets(2));
+
+    await t.tap(find.text('নতুন? অ্যাকাউন্ট খুলুন'));
+    await t.pumpAndSettle();
+    expect(find.byType(TextFormField), findsNWidgets(4));
+
+    final f = find.byType(TextFormField);
+    await t.enterText(f.at(0), 'করিম');
+    await t.enterText(f.at(1), '০১৭১২৩৪৫৬৭৮');
+    await t.enterText(f.at(2), 'k@b.com');
+    await t.enterText(f.at(3), '123456');
+    await t.tap(find.widgetWithText(FilledButton, 'অ্যাকাউন্ট খুলুন'));
+    await t.pumpAndSettle();
+
+    expect(auth.lastSignUp,
+        {'name': 'করিম', 'phone': '01712345678', 'email': 'k@b.com'});
+    expect(find.text('ব্যবসা সেটআপ'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, 'করিম'), findsOneWidget);
+  });
+
+  testWidgets('ভুল নম্বর দিলে সাইনআপ হয় না', (t) async {
+    final auth = FakeAuthRepository();
+    await t.pumpWidget(_app(auth, FakeBusinessRepository()));
+    await t.pumpAndSettle();
+    await t.tap(find.text('নতুন? অ্যাকাউন্ট খুলুন'));
+    await t.pumpAndSettle();
+    final f = find.byType(TextFormField);
+    await t.enterText(f.at(0), 'করিম');
+    await t.enterText(f.at(1), '123');
+    await t.enterText(f.at(2), 'k@b.com');
+    await t.enterText(f.at(3), '123456');
+    await t.tap(find.widgetWithText(FilledButton, 'অ্যাকাউন্ট খুলুন'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('নম্বরটি সঠিক নয়'), findsOneWidget);
+    expect(auth.lastSignUp, isNull);
   });
 }

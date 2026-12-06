@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:business_app/features/auth/domain/auth_repository.dart';
 import 'package:business_app/features/business/domain/business.dart';
 import 'package:business_app/features/business/domain/business_repository.dart';
+import 'package:business_app/features/profile/domain/profile.dart';
 
 class FakeAuthRepository implements AuthRepository {
   FakeAuthRepository({String? userId}) : _userId = userId;
   String? _userId;
   final _ctrl = StreamController<String?>.broadcast();
   bool failNextSignIn = false;
+  Map<String, String>? lastSignUp;
 
   @override
   String? get currentUserId => _userId;
@@ -17,7 +19,13 @@ class FakeAuthRepository implements AuthRepository {
   Stream<String?> userIdChanges() => _ctrl.stream;
 
   @override
-  Future<bool> signUp({required String email, required String password}) async {
+  Future<bool> signUp({
+    required String fullName,
+    required String phone,
+    required String email,
+    required String password,
+  }) async {
+    lastSignUp = {'name': fullName, 'phone': phone, 'email': email};
     _userId = 'u1';
     _ctrl.add(_userId);
     return true;
@@ -61,4 +69,12 @@ class FakeBusinessRepository implements BusinessRepository {
       address: address,
     );
   }
+}
+
+class FakeProfileRepository implements ProfileRepository {
+  FakeProfileRepository([this.stored]);
+  Profile? stored;
+
+  @override
+  Future<Profile?> fetchMine() async => stored;
 }

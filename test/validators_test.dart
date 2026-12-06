@@ -13,4 +13,25 @@ void main() {
     expect(validatePassword('12345'), isNotNull);
     expect(validatePassword('123456'), isNull);
   });
+
+  test('নাম', () {
+    expect(validateName('  '), isNotNull);
+    expect(validateName('আলী'), isNull);
+  });
+
+  test('মোবাইল নম্বর', () {
+    expect(validatePhone(''), isNotNull);
+    expect(validatePhone('12345'), isNotNull);
+    expect(validatePhone('01012345678'), isNotNull); // 010 চালু নয়
+    expect(validatePhone('01712345678'), isNull);
+    expect(validatePhone('০১৭১২৩৪৫৬৭৮'), isNull);
+    expect(validatePhone('+8801712345678'), isNull);
+    expect(validatePhone('01712-345678'), isNull);
+  });
+
+  test('নম্বর একই রূপে আসে', () {
+    expect(normalizePhone('+৮৮০১৭১২৩৪৫৬৭৮'), '01712345678');
+    expect(normalizePhone('01712 345 678'), '01712345678');
+    expect(normalizePhone('8801712345678'), '01712345678');
+  });
 }

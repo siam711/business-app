@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/app_input.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../auth/domain/auth_repository.dart';
+import '../../profile/application/profile_providers.dart';
 import '../application/business_providers.dart';
 import '../domain/business.dart';
 
@@ -23,6 +25,16 @@ class _BusinessSetupScreenState extends ConsumerState<BusinessSetupScreen> {
   BusinessType? _type;
   bool _busy = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    // সাইনআপের নাম আগে থেকে বসে যায়; ইচ্ছে হলে বদলানো যায়
+    ref.listenManual(myProfileProvider, (_, next) {
+      final name = next.valueOrNull?.fullName;
+      if (name != null && _ownerName.text.isEmpty) _ownerName.text = name;
+    }, fireImmediately: true);
+  }
 
   @override
   void dispose() {
@@ -98,41 +110,34 @@ class _BusinessSetupScreenState extends ConsumerState<BusinessSetupScreen> {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          Form(
+          AppFormCard(
+            child: Form(
             key: _form,
             child: Column(
               children: [
                 TextFormField(
                   controller: _ownerName,
-                  decoration: const InputDecoration(
-                    labelText: 'আপনার নাম',
-                    filled: true,
-                    fillColor: AppColors.card,
-                  ),
+                  decoration: appInput(
+                      label: 'আপনার নাম', icon: Icons.person_outline),
                   validator: (v) => _required(v, 'আপনার নাম লিখুন'),
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _name,
-                  decoration: const InputDecoration(
-                    labelText: 'ব্যবসার নাম',
-                    filled: true,
-                    fillColor: AppColors.card,
-                  ),
+                  decoration: appInput(
+                      label: 'ব্যবসার নাম', icon: Icons.storefront_outlined),
                   validator: (v) => _required(v, 'ব্যবসার নাম লিখুন'),
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _address,
-                  decoration: const InputDecoration(
-                    labelText: 'ঠিকানা (ঐচ্ছিক)',
-                    filled: true,
-                    fillColor: AppColors.card,
-                  ),
+                  decoration: appInput(
+                      label: 'ঠিকানা (ঐচ্ছিক)',
+                      icon: Icons.location_on_outlined),
                 ),
               ],
             ),
-          ),
+          )),
           const SizedBox(height: 20),
           const Text(
             'ব্যবসার ধরন',
@@ -147,6 +152,12 @@ class _BusinessSetupScreenState extends ConsumerState<BusinessSetupScreen> {
                 ChoiceChip(
                   label: Text(t.label),
                   selected: _type == t,
+                  selectedColor: AppColors.primary,
+                  backgroundColor: AppColors.card,
+                  labelStyle: TextStyle(
+                    color: _type == t ? Colors.white : AppColors.text,
+                  ),
+                  showCheckmark: false,
                   onSelected: _busy
                       ? null
                       : (_) => setState(() {
@@ -161,12 +172,9 @@ class _BusinessSetupScreenState extends ConsumerState<BusinessSetupScreen> {
             Text(_error!, style: const TextStyle(color: AppColors.warning)),
           ],
           const SizedBox(height: 24),
-          SizedBox(
-            height: 52,
-            child: FilledButton(
-              onPressed: _busy ? null : _save,
-              child: Text(_busy ? 'অপেক্ষা করুন…' : 'এগিয়ে যান'),
-            ),
+          appPrimaryButton(
+            label: _busy ? 'অপেক্ষা করুন…' : 'এগিয়ে যান',
+            onPressed: _busy ? null : _save,
           ),
         ],
       ),

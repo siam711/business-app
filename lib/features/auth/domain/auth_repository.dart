@@ -4,7 +4,12 @@ abstract interface class AuthRepository {
   Stream<String?> userIdChanges();
 
   /// নতুন অ্যাকাউন্ট খোলে। সরাসরি লগইন হয়ে গেলে true, ইমেইল নিশ্চিতকরণ লাগলে false।
-  Future<bool> signUp({required String email, required String password});
+  Future<bool> signUp({
+    required String fullName,
+    required String phone,
+    required String email,
+    required String password,
+  });
   Future<void> signIn({required String email, required String password});
   Future<void> signOut();
 }

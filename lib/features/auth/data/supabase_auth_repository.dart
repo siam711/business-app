@@ -16,9 +16,18 @@ class SupabaseAuthRepository implements AuthRepository {
       _auth.onAuthStateChange.map((e) => e.session?.user.id);
 
   @override
-  Future<bool> signUp({required String email, required String password}) async {
+  Future<bool> signUp({
+    required String fullName,
+    required String phone,
+    required String email,
+    required String password,
+  }) async {
     try {
-      final res = await _auth.signUp(email: email, password: password);
+      final res = await _auth.signUp(
+        email: email,
+        password: password,
+        data: {'full_name': fullName, 'phone': phone},
+      );
       return res.session != null;
     } catch (e) {
       throw _translate(e);
@@ -45,6 +54,10 @@ class SupabaseAuthRepository implements AuthRepository {
       final m = e.message.toLowerCase();
       if (m.contains('invalid login')) {
         return const AppException('ইমেইল বা পাসওয়ার্ড ভুল।');
+      }
+      if (m.contains('database error')) {
+        return const AppException(
+            'এই মোবাইল নম্বর দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে।');
       }
       if (m.contains('already registered') || m.contains('already been')) {
         return const AppException('এই ইমেইলে আগেই অ্যাকাউন্ট আছে। লগইন করুন।');
