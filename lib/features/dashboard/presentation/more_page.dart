@@ -1,0 +1,96 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/theme/app_colors.dart';
+import '../../auth/application/auth_providers.dart';
+import '../../business/domain/business.dart';
+import '../../products/presentation/products_screen.dart';
+import 'widgets/soon.dart';
+
+class MorePage extends ConsumerWidget {
+  const MorePage({super.key, required this.business});
+  final Business business;
+
+  Future<void> _logout(BuildContext context, WidgetRef ref) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('লগআউট'),
+        content: const Text('আপনি কি লগআউট করতে চান?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('না'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('হ্যাঁ'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await ref.read(authRepositoryProvider).signOut();
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('আরও')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Card(
+            color: AppColors.card,
+            margin: EdgeInsets.zero,
+            child: ListTile(
+              leading: const Icon(Icons.storefront, color: AppColors.darkOrange),
+              title: Text(business.name,
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text(
+                '${business.ownerName} · ${business.type.label}'
+                '${business.address == null ? '' : '\n${business.address}'}',
+              ),
+              isThreeLine: business.address != null,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            color: AppColors.card,
+            margin: EdgeInsets.zero,
+            child: ListTile(
+              leading: const Icon(Icons.inventory_2_outlined,
+                  color: AppColors.darkOrange),
+              title: const Text('পণ্য ও স্টক'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ProductsScreen()),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          const Soon(
+            child: Card(
+              color: AppColors.card,
+              margin: EdgeInsets.zero,
+              child: ListTile(
+                leading: Icon(Icons.cloud_upload_outlined,
+                    color: AppColors.darkOrange),
+                title: Text('ডেটা ব্যাকআপ ও পুনরুদ্ধার'),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            color: AppColors.card,
+            margin: EdgeInsets.zero,
+            child: ListTile(
+              leading: const Icon(Icons.logout, color: AppColors.warning),
+              title: const Text('লগআউট'),
+              onTap: () => _logout(context, ref),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

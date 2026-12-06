@@ -1,5 +1,5 @@
 import 'package:business_app/app/app.dart';
-import 'package:business_app/core/database/database_providers.dart';
+import 'package:business_app/features/announcements/application/announcement_providers.dart';
 import 'package:business_app/features/auth/application/auth_providers.dart';
 import 'package:business_app/features/business/application/business_providers.dart';
 import 'package:business_app/features/business/domain/business.dart';
@@ -19,7 +19,7 @@ Widget _app(FakeAuthRepository auth, FakeBusinessRepository biz,
         businessRepositoryProvider.overrideWithValue(biz),
         profileRepositoryProvider
             .overrideWithValue(profile ?? FakeProfileRepository()),
-        launchCountProvider.overrideWith((ref) async => 3),
+        latestAnnouncementProvider.overrideWith((ref) async => null),
       ],
       child: const BusinessApp(),
     );
@@ -74,7 +74,7 @@ void main() {
 
     expect(biz.createCalls, 1);
     expect(find.text('আলীর দোকান'), findsWidgets);
-    expect(find.textContaining('৩ বার'), findsOneWidget);
+    expect(find.text('হোম'), findsWidgets);
   });
 
   testWidgets('ব্যবসা থাকলে সরাসরি হোম', (t) async {
@@ -86,8 +86,8 @@ void main() {
     ));
     await t.pumpWidget(_app(FakeAuthRepository(userId: 'u1'), biz));
     await t.pumpAndSettle();
-    expect(find.text('স্বাগতম'), findsOneWidget);
-    expect(find.textContaining('ফার্মেসি'), findsOneWidget);
+    expect(find.text('আলীর দোকান'), findsOneWidget);
+    expect(find.text('ফার্মেসি'), findsOneWidget);
   });
 
   testWidgets('সাইনআপে নাম, নম্বর, ইমেইল, পাসওয়ার্ড; নাম সেটআপে বসে যায়',

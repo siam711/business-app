@@ -16,13 +16,6 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - name: Fonts
-        run: |
-          mkdir -p assets/fonts
-          for w in Regular SemiBold; do
-            f=assets/fonts/HindSiliguri-$w.ttf
-            [ -f $f ] || curl -sSfL -o $f https://github.com/google/fonts/raw/main/ofl/hindsiliguri/HindSiliguri-$w.ttf
-          done
       - name: Android folder
         run: |
           flutter create --platforms=android --org com.example --project-name business_app .

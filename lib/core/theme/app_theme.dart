@@ -11,7 +11,6 @@ ThemeData buildAppTheme() {
   );
   return ThemeData(
     colorScheme: scheme,
-    fontFamily: 'HindSiliguri',
     scaffoldBackgroundColor: AppColors.background,
     appBarTheme: const AppBarTheme(
       backgroundColor: AppColors.darkOrange,

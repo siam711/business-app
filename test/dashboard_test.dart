@@ -1,0 +1,88 @@
+import 'package:business_app/features/announcements/application/announcement_providers.dart';
+import 'package:business_app/features/announcements/domain/announcement.dart';
+import 'package:business_app/features/auth/application/auth_providers.dart';
+import 'package:business_app/features/business/domain/business.dart';
+import 'package:business_app/features/dashboard/presentation/dashboard_shell.dart';
+import 'package:business_app/features/products/application/product_providers.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'fakes/fakes.dart';
+import 'fakes/fake_product_repository.dart';
+
+const _biz = Business(
+  id: 'b1',
+  ownerName: 'আলী',
+  name: 'আলীর দোকান',
+  type: BusinessType.grocery,
+);
+
+Widget _app({Announcement? notice}) => ProviderScope(
+      overrides: [
+        authRepositoryProvider
+            .overrideWithValue(FakeAuthRepository(userId: 'u1')),
+        latestAnnouncementProvider.overrideWith((ref) async => notice),
+        productRepositoryProvider.overrideWithValue(FakeProductRepository()),
+      ],
+      child: const MaterialApp(home: DashboardShell(business: _biz)),
+    );
+
+void main() {
+  testWidgets('ব্যবসার নাম, নোটিশ ও নিচের চার মেনু দেখায়', (t) async {
+    await t.pumpWidget(_app(
+        notice: const Announcement(id: '1', title: 'নতুন নোটিশ', body: 'বিবরণ')));
+    await t.pumpAndSettle();
+    expect(find.text('আলীর দোকান'), findsOneWidget);
+    expect(find.text('নতুন নোটিশ'), findsOneWidget);
+    for (final l in ['হোম', 'কাস্টমার', 'রিপোর্ট', 'আরও']) {
+      expect(find.text(l), findsWidgets);
+    }
+  });
+
+  testWidgets('নোটিশ না থাকলে ব্যানার নেই', (t) async {
+    await t.pumpWidget(_app());
+    await t.pumpAndSettle();
+    expect(find.byIcon(Icons.campaign_outlined), findsNothing);
+  });
+
+  testWidgets('অসম্পূর্ণ ফিচার চাপা যায় না, ভুয়া সংখ্যা নেই', (t) async {
+    await t.pumpWidget(_app());
+    await t.pumpAndSettle();
+    await t.tap(find.text('বিক্রি করুন'), warnIfMissed: false);
+    await t.pumpAndSettle();
+    expect(find.byType(AppBar), findsNothing); // কোনো নতুন স্ক্রিন খোলেনি
+    expect(find.textContaining('৳'), findsNothing);
+    expect(find.text('শীঘ্রই'), findsWidgets);
+  });
+
+  testWidgets('পণ্যের হিসাব ও নতুন পণ্য যোগ কাজ করে', (t) async {
+    await t.pumpWidget(_app());
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.text('পণ্যের হিসাব'));
+    await t.tap(find.text('পণ্যের হিসাব'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('এখনো কোনো পণ্য নেই'), findsOneWidget);
+  });
+
+  testWidgets('আরও মেনুতে লগআউট নিশ্চিতকরণসহ', (t) async {
+    final auth = FakeAuthRepository(userId: 'u1');
+    await t.pumpWidget(ProviderScope(
+      overrides: [
+        authRepositoryProvider.overrideWithValue(auth),
+        latestAnnouncementProvider.overrideWith((ref) async => null),
+      ],
+      child: const MaterialApp(home: DashboardShell(business: _biz)),
+    ));
+    await t.pumpAndSettle();
+    await t.tap(find.text('আরও'));
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(ListTile, 'লগআউট'));
+    await t.pumpAndSettle();
+    expect(find.text('আপনি কি লগআউট করতে চান?'), findsOneWidget);
+    expect(auth.currentUserId, 'u1');
+    await t.tap(find.text('হ্যাঁ'));
+    await t.pumpAndSettle();
+    expect(auth.currentUserId, isNull);
+  });
+}

@@ -5,7 +5,7 @@ import '../features/auth/application/auth_providers.dart';
 import '../features/auth/presentation/auth_screen.dart';
 import '../features/business/application/business_providers.dart';
 import '../features/business/presentation/business_setup_screen.dart';
-import '../features/dashboard/presentation/home_screen.dart';
+import '../features/dashboard/presentation/dashboard_shell.dart';
 
 /// লগইন → ব্যবসা সেটআপ → হোম, এই ক্রমে পথ দেখায়।
 class AppGate extends ConsumerWidget {
@@ -39,7 +39,7 @@ class AppGate extends ConsumerWidget {
         ),
       ),
       data: (b) =>
-          b == null ? const BusinessSetupScreen() : HomeScreen(business: b),
+          b == null ? const BusinessSetupScreen() : DashboardShell(business: b),
     );
   }
 }
