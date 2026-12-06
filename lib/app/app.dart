@@ -10,7 +10,7 @@ class BusinessApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'ব্যবসার খাতা',
+      title: 'হিসাবি',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
       locale: const Locale('bn', 'BD'),

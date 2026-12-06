@@ -102,7 +102,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       ),
                       const SizedBox(width: 12),
                       const Text(
-                        'ব্যবসার খাতা',
+                        'হিসাবি',
                         style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w600,
