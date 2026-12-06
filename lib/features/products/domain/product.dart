@@ -1,0 +1,70 @@
+enum ProductUnit {
+  piece('piece', 'পিস'),
+  kg('kg', 'কেজি'),
+  gram('gram', 'গ্রাম'),
+  litre('litre', 'লিটার'),
+  dozen('dozen', 'ডজন'),
+  packet('packet', 'প্যাকেট');
+
+  const ProductUnit(this.code, this.label);
+
+  /// ডেটাবেজে যে মান সংরক্ষিত হয়; একবার দিলে বদলানো যাবে না।
+  final String code;
+  final String label;
+
+  static ProductUnit fromCode(String code) => ProductUnit.values.firstWhere(
+        (u) => u.code == code,
+        orElse: () => ProductUnit.piece,
+      );
+}
+
+class Product {
+  const Product({
+    required this.id,
+    required this.name,
+    required this.unit,
+    required this.salePricePaisa,
+    required this.costPricePaisa,
+    required this.stockMilli,
+  });
+
+  final String id;
+  final String name;
+  final ProductUnit unit;
+  final int salePricePaisa;
+  final int costPricePaisa;
+
+  /// বর্তমান স্টক, হাজার ভাগের এককে। লেনদেনের যোগফল থেকে হিসাব হয়।
+  final int stockMilli;
+}
+
+enum StockMovementKind {
+  opening('opening', 'শুরুর স্টক'),
+  adjustment('adjustment', 'স্টক সমন্বয়');
+
+  const StockMovementKind(this.code, this.label);
+  final String code;
+  final String label;
+
+  static StockMovementKind fromCode(String code) =>
+      StockMovementKind.values.firstWhere(
+        (k) => k.code == code,
+        orElse: () => StockMovementKind.adjustment,
+      );
+}
+
+class StockMovement {
+  const StockMovement({
+    required this.id,
+    required this.kind,
+    required this.deltaMilli,
+    required this.createdAt,
+    this.reason,
+  });
+
+  final String id;
+  final StockMovementKind kind;
+  final int deltaMilli;
+  final String? reason;
+  final DateTime createdAt;
+}

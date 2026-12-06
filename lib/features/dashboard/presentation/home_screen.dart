@@ -6,6 +6,7 @@ import '../../../core/money/money_format.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../business/domain/business.dart';
+import '../../products/presentation/products_screen.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key, required this.business});
@@ -58,6 +59,22 @@ class HomeScreen extends ConsumerWidget {
           Text(
             '${business.ownerName} · ${business.type.label}',
             style: const TextStyle(color: AppColors.secondaryText),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            color: AppColors.card,
+            margin: EdgeInsets.zero,
+            child: ListTile(
+              leading:
+                  const Icon(Icons.inventory_2_outlined, color: AppColors.darkOrange),
+              title: const Text('পণ্য ও স্টক',
+                  style: TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: const Text('পণ্য যোগ, স্টক দেখা ও সমন্বয়'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ProductsScreen()),
+              ),
+            ),
           ),
           const SizedBox(height: 12),
           Card(

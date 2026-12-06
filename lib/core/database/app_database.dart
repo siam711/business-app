@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import '../../features/products/data/product_tables.dart';
+
 part 'app_database.g.dart';
 
 class AppMeta extends Table {
@@ -11,14 +13,32 @@ class AppMeta extends Table {
   Set<Column> get primaryKey => {key};
 }
 
-@DriftDatabase(tables: [AppMeta])
+@DriftDatabase(tables: [AppMeta, Products, StockMovements])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
       : super(executor ?? driftDatabase(name: 'business_app'));
 
+  AppDatabase.forUser(String userId)
+      : super(driftDatabase(name: 'business_$userId'));
+
   /// টেবিল বদলালে সংখ্যা বাড়াতে হবে এবং onUpgrade-এ ধাপ যোগ করতে হবে।
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  /// পুরোনো তথ্য না ছুঁয়ে শুধু নতুন টেবিল যোগ হয়।
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (m) => m.createAll(),
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.createTable(products);
+            await m.createTable(stockMovements);
+          }
+        },
+        beforeOpen: (details) async {
+          await customStatement('PRAGMA foreign_keys = ON');
+        },
+      );
 
   /// অ্যাপ কতবার খোলা হয়েছে তা এক বাড়িয়ে ফেরত দেয়।
   Future<int> recordLaunch() => transaction(() async {
