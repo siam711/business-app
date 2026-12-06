@@ -18,39 +18,108 @@ class DashboardPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-          children: [
-            _Header(business: business),
-            const SizedBox(height: 12),
-            const _NoticeBanner(),
-            const SizedBox(height: 12),
-            const _SummaryRow(),
-            const SizedBox(height: 20),
-            const _SectionTitle('দ্রুত কাজ'),
-            _QuickActions(
-              onAddProduct: () => _push(context, const ProductFormScreen()),
+      backgroundColor: AppColors.primary,
+      body: Column(
+        children: [
+          // ছবির মতো: উপরে রঙিন অংশ (নাম + নোটিশ), নিচে গোলকোণা সাদা-ক্রিম শিট
+          Container(
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [AppColors.primary, Color(0xFFF2B36B)],
+              ),
             ),
-            const SizedBox(height: 20),
-            const _SectionTitle('আমার ব্যবসা'),
-            _Features(
-              onProducts: () => _push(context, const ProductsScreen()),
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+                child: Column(
+                  children: [
+                    _Header(business: business),
+                    const _NoticeBanner(),
+                  ],
+                ),
+              ),
             ),
-            const SizedBox(height: 20),
-            const _DuesCards(),
-            const SizedBox(height: 20),
-            const _SearchBar(),
-            const SizedBox(height: 16),
-            const _PartiesTabs(),
-            const SizedBox(height: 20),
-            const _SectionTitle('সাম্প্রতিক লেনদেন'),
-            const _RecentTransactions(),
-          ],
-        ),
+          ),
+          Expanded(
+            child: Container(
+              decoration: const BoxDecoration(
+                color: AppColors.background,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              ),
+              child: ClipRRect(
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(24)),
+                child: Stack(
+                  children: [
+                    ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
+                      children: [
+                        const _SummaryRow(),
+                        const SizedBox(height: 20),
+                        const _SectionTitle('দ্রুত কাজ'),
+                        _QuickActions(
+                          onAddProduct: () =>
+                              _push(context, const ProductFormScreen()),
+                        ),
+                        const SizedBox(height: 20),
+                        const _SectionTitle('আমার ব্যবসা'),
+                        _Features(
+                          onProducts: () =>
+                              _push(context, const ProductsScreen()),
+                        ),
+                        const SizedBox(height: 20),
+                        const _DuesCards(),
+                        const SizedBox(height: 20),
+                        const _SearchBar(),
+                        const SizedBox(height: 16),
+                        const _PartiesTabs(),
+                        const SizedBox(height: 20),
+                        const _SectionTitle('সাম্প্রতিক লেনদেন'),
+                        const _RecentTransactions(),
+                      ],
+                    ),
+                    const Positioned(
+                      right: 16,
+                      bottom: 16,
+                      child: Soon(child: _AddPartyButton()),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
+}
+
+class _AddPartyButton extends StatelessWidget {
+  const _AddPartyButton();
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: AppColors.darkOrange,
+        borderRadius: BorderRadius.circular(28),
+        elevation: 3,
+        child: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.person_add_alt_1, color: Colors.white),
+              SizedBox(width: 8),
+              Text('নতুন কাস্টমার/সাপ্লায়ার',
+                  style: TextStyle(
+                      color: Colors.white, fontWeight: FontWeight.w600)),
+            ],
+          ),
+        ),
+      );
 }
 
 class _SectionTitle extends StatelessWidget {
@@ -99,10 +168,10 @@ class _Header extends StatelessWidget {
                   style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.text)),
+                      color: Colors.white)),
               Text(business.type.label,
                   style: const TextStyle(
-                      fontSize: 12, color: AppColors.secondaryText)),
+                      fontSize: 12, color: Colors.white)),
             ],
           ),
         ),
@@ -119,11 +188,11 @@ class _NoticeBanner extends ConsumerWidget {
     final notice = ref.watch(latestAnnouncementProvider).valueOrNull;
     if (notice == null) return const SizedBox.shrink();
     return Container(
+      margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.12),
+        color: AppColors.background,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.35)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
