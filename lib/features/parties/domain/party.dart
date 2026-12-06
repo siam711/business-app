@@ -1,0 +1,66 @@
+enum PartyKind {
+  customer('customer', 'কাস্টমার', 'পাওনা'),
+  supplier('supplier', 'সাপ্লায়ার', 'দেনা');
+
+  const PartyKind(this.code, this.label, this.balanceLabel);
+  final String code;
+  final String label;
+
+  /// কাস্টমারের বাকি আমার "পাওনা", সাপ্লায়ারের বাকি আমার "দেনা"।
+  final String balanceLabel;
+
+  static PartyKind fromCode(String c) =>
+      PartyKind.values.firstWhere((k) => k.code == c);
+}
+
+enum PartyEntryKind {
+  opening('opening', 'শুরুর বাকি'),
+  payment('payment', 'টাকা লেনদেন'),
+  adjustment('adjustment', 'সমন্বয়');
+
+  const PartyEntryKind(this.code, this.label);
+  final String code;
+  final String label;
+
+  static PartyEntryKind fromCode(String c) =>
+      PartyEntryKind.values.firstWhere((k) => k.code == c);
+}
+
+class Party {
+  const Party({
+    required this.id,
+    required this.kind,
+    required this.name,
+    this.phone,
+    this.address,
+    required this.balancePaisa,
+  });
+
+  final String id;
+  final PartyKind kind;
+  final String name;
+  final String? phone;
+  final String? address;
+
+  /// ধনাত্মক = বাকি আছে (কাস্টমার দেবে / আমি সাপ্লায়ারকে দেব)।
+  /// ঋণাত্মক = অগ্রিম জমা।
+  final int balancePaisa;
+}
+
+class PartyEntry {
+  const PartyEntry({
+    required this.id,
+    required this.kind,
+    required this.deltaPaisa,
+    this.note,
+    required this.createdAt,
+  });
+
+  final String id;
+  final PartyEntryKind kind;
+
+  /// ধনাত্মক = বাকি বাড়ল, ঋণাত্মক = বাকি কমল।
+  final int deltaPaisa;
+  final String? note;
+  final DateTime createdAt;
+}

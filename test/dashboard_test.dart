@@ -3,11 +3,14 @@ import 'package:business_app/features/announcements/domain/announcement.dart';
 import 'package:business_app/features/auth/application/auth_providers.dart';
 import 'package:business_app/features/business/domain/business.dart';
 import 'package:business_app/features/dashboard/presentation/dashboard_shell.dart';
+import 'package:business_app/features/parties/application/party_providers.dart';
+import 'package:business_app/features/parties/domain/party.dart';
 import 'package:business_app/features/products/application/product_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fakes/fake_party_repository.dart';
 import 'fakes/fakes.dart';
 import 'fakes/fake_product_repository.dart';
 
@@ -24,6 +27,7 @@ Widget _app({Announcement? notice}) => ProviderScope(
             .overrideWithValue(FakeAuthRepository(userId: 'u1')),
         latestAnnouncementProvider.overrideWith((ref) async => notice),
         productRepositoryProvider.overrideWithValue(FakeProductRepository()),
+        partyRepositoryProvider.overrideWithValue(FakePartyRepository()),
       ],
       child: const MaterialApp(home: DashboardShell(business: _biz)),
     );
@@ -52,7 +56,6 @@ void main() {
     await t.tap(find.text('বিক্রি করুন'), warnIfMissed: false);
     await t.pumpAndSettle();
     expect(find.byType(AppBar), findsNothing); // কোনো নতুন স্ক্রিন খোলেনি
-    expect(find.textContaining('৳'), findsNothing);
     expect(find.text('শীঘ্রই'), findsWidgets);
   });
 
@@ -72,6 +75,7 @@ void main() {
       overrides: [
         authRepositoryProvider.overrideWithValue(auth),
         latestAnnouncementProvider.overrideWith((ref) async => null),
+        partyRepositoryProvider.overrideWithValue(FakePartyRepository()),
       ],
       child: const MaterialApp(home: DashboardShell(business: _biz)),
     ));
@@ -85,5 +89,27 @@ void main() {
     await t.tap(find.text('হ্যাঁ'));
     await t.pumpAndSettle();
     expect(auth.currentUserId, isNull);
+  });
+
+  testWidgets('পাওনা ও দেনা কার্ডে আসল যোগফল, বাকিতে কাস্টমার যোগ করলে বাড়ে',
+      (t) async {
+    final parties = FakePartyRepository();
+    await parties.add(
+        kind: PartyKind.customer, name: 'রহিম', openingBalancePaisa: 50000);
+    await parties.add(
+        kind: PartyKind.supplier, name: 'করিম', openingBalancePaisa: 120000);
+    await t.pumpWidget(ProviderScope(
+      overrides: [
+        authRepositoryProvider
+            .overrideWithValue(FakeAuthRepository(userId: 'u1')),
+        latestAnnouncementProvider.overrideWith((ref) async => null),
+        partyRepositoryProvider.overrideWithValue(parties),
+      ],
+      child: const MaterialApp(home: DashboardShell(business: _biz)),
+    ));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.text('আমার পাওনা'));
+    expect(find.text('৳৫০০.০০'), findsWidgets);
+    expect(find.text('৳১,২০০.০০'), findsOneWidget);
   });
 }

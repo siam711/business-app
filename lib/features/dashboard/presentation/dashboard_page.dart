@@ -4,6 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../announcements/application/announcement_providers.dart';
 import '../../business/domain/business.dart';
+import '../../../core/money/money_format.dart';
+import '../../parties/application/party_providers.dart';
+import '../../parties/domain/party.dart';
+import '../../parties/presentation/parties_page.dart';
+import '../../parties/presentation/party_form_screen.dart';
 import '../../products/presentation/product_form_screen.dart';
 import '../../products/presentation/products_screen.dart';
 import 'widgets/soon.dart';
@@ -14,6 +19,23 @@ class DashboardPage extends ConsumerWidget {
 
   void _push(BuildContext c, Widget w) =>
       Navigator.of(c).push(MaterialPageRoute(builder: (_) => w));
+
+  Future<void> _addParty(BuildContext c) async {
+    final kind = await showDialog<PartyKind>(
+      context: c,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('কাকে যোগ করবেন?'),
+        children: [
+          for (final k in PartyKind.values)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, k),
+              child: Text(k.label, style: const TextStyle(fontSize: 16)),
+            ),
+        ],
+      ),
+    );
+    if (kind != null && c.mounted) _push(c, PartyFormScreen(kind: kind));
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -64,6 +86,8 @@ class DashboardPage extends ConsumerWidget {
                         _QuickActions(
                           onAddProduct: () =>
                               _push(context, const ProductFormScreen()),
+                          onAddCustomer: () => _push(context,
+                              const PartyFormScreen(kind: PartyKind.customer)),
                         ),
                         const SizedBox(height: 20),
                         const _SectionTitle('আমার ব্যবসা'),
@@ -82,10 +106,10 @@ class DashboardPage extends ConsumerWidget {
                         const _RecentTransactions(),
                       ],
                     ),
-                    const Positioned(
+                    Positioned(
                       right: 16,
                       bottom: 16,
-                      child: Soon(child: _AddPartyButton()),
+                      child: _AddPartyButton(onTap: () => _addParty(context)),
                     ),
                   ],
                 ),
@@ -99,14 +123,18 @@ class DashboardPage extends ConsumerWidget {
 }
 
 class _AddPartyButton extends StatelessWidget {
-  const _AddPartyButton();
+  const _AddPartyButton({required this.onTap});
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => Material(
         color: AppColors.darkOrange,
         borderRadius: BorderRadius.circular(28),
         elevation: 3,
-        child: const Padding(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(28),
+          onTap: onTap,
+          child: const Padding(
           padding: EdgeInsets.symmetric(horizontal: 18, vertical: 14),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -118,6 +146,7 @@ class _AddPartyButton extends StatelessWidget {
                       color: Colors.white, fontWeight: FontWeight.w600)),
             ],
           ),
+        ),
         ),
       );
 }
@@ -282,8 +311,10 @@ class _SummaryRow extends StatelessWidget {
 }
 
 class _QuickActions extends StatelessWidget {
-  const _QuickActions({required this.onAddProduct});
+  const _QuickActions(
+      {required this.onAddProduct, required this.onAddCustomer});
   final VoidCallback onAddProduct;
+  final VoidCallback onAddCustomer;
 
   @override
   Widget build(BuildContext context) {
@@ -308,7 +339,8 @@ class _QuickActions extends StatelessWidget {
     final items = [
       item('বিক্রি করুন', Icons.sell_outlined),
       item('পণ্য কিনুন', Icons.shopping_cart_outlined),
-      item('কাস্টমার যোগ করুন', Icons.person_add_alt_outlined),
+      item('কাস্টমার যোগ করুন', Icons.person_add_alt_outlined,
+          onTap: onAddCustomer),
       item('নতুন পণ্য যোগ করুন', Icons.add_box_outlined, onTap: onAddProduct),
       item('টাকা জমা', Icons.savings_outlined),
       item('খরচ যোগ করুন', Icons.receipt_long_outlined),
@@ -371,19 +403,22 @@ class _Features extends StatelessWidget {
   }
 }
 
-class _DuesCards extends StatelessWidget {
+class _DuesCards extends ConsumerWidget {
   const _DuesCards();
 
-  Widget _card(String label, Color color) => Expanded(
+  Widget _card(BuildContext context, PartyKind kind, int? total, Color color) =>
+      Expanded(
         child: _Tile(
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => PartiesPage(initialKind: kind))),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label,
+              Text('আমার ${kind.balanceLabel}',
                   style: const TextStyle(
                       fontSize: 13, color: AppColors.secondaryText)),
               const SizedBox(height: 6),
-              Text('—',
+              Text(total == null ? '—' : formatTaka(total),
                   style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w700,
@@ -397,14 +432,16 @@ class _DuesCards extends StatelessWidget {
       );
 
   @override
-  Widget build(BuildContext context) => Soon(
-        child: Row(
-          children: [
-            _card('আমার পাওনা', AppColors.success),
-            const SizedBox(width: 8),
-            _card('আমার দেনা', AppColors.warning),
-          ],
-        ),
+  Widget build(BuildContext context, WidgetRef ref) => Row(
+        children: [
+          _card(context, PartyKind.customer,
+              ref.watch(totalOutstandingProvider(PartyKind.customer)),
+              AppColors.success),
+          const SizedBox(width: 8),
+          _card(context, PartyKind.supplier,
+              ref.watch(totalOutstandingProvider(PartyKind.supplier)),
+              AppColors.warning),
+        ],
       );
 }
 
@@ -426,43 +463,50 @@ class _SearchBar extends StatelessWidget {
       );
 }
 
-class _PartiesTabs extends StatelessWidget {
+class _PartiesTabs extends StatefulWidget {
   const _PartiesTabs();
 
   @override
-  Widget build(BuildContext context) => DefaultTabController(
-        length: 2,
-        child: Column(
-          children: [
-            const TabBar(
-              labelColor: AppColors.darkOrange,
-              unselectedLabelColor: AppColors.secondaryText,
-              indicatorColor: AppColors.primary,
-              tabs: [Tab(text: 'কাস্টমার'), Tab(text: 'সাপ্লায়ার')],
-            ),
-            SizedBox(
-              height: 90,
-              child: TabBarView(
-                children: [
-                  _empty('কাস্টমারের তালিকা এখানে দেখা যাবে'),
-                  _empty('সাপ্লায়ারের তালিকা এখানে দেখা যাবে'),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
+  State<_PartiesTabs> createState() => _PartiesTabsState();
+}
 
-  Widget _empty(String text) => Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(text, style: const TextStyle(color: AppColors.secondaryText)),
-            const SizedBox(height: 6),
-            const SoonBadge(),
-          ],
+class _PartiesTabsState extends State<_PartiesTabs>
+    with SingleTickerProviderStateMixin {
+  late final _tabs = TabController(length: 2, vsync: this)
+    ..addListener(() => setState(() {}));
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final kind = PartyKind.values[_tabs.index];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TabBar(
+          controller: _tabs,
+          labelColor: AppColors.darkOrange,
+          unselectedLabelColor: AppColors.secondaryText,
+          indicatorColor: AppColors.primary,
+          tabs: [for (final k in PartyKind.values) Tab(text: k.label)],
         ),
-      );
+        const SizedBox(height: 12),
+        PartyList(kind: kind, limit: 5),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => PartiesPage(initialKind: kind))),
+            child: const Text('সব দেখুন ›'),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class _RecentTransactions extends StatelessWidget {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../business/domain/business.dart';
+import '../../parties/presentation/parties_page.dart';
 import 'dashboard_page.dart';
 import 'more_page.dart';
 import 'widgets/soon.dart';
@@ -24,10 +25,7 @@ class _DashboardShellState extends State<DashboardShell> {
         index: _index,
         children: [
           DashboardPage(business: widget.business),
-          const ComingSoonPage(
-            title: 'কাস্টমার',
-            note: 'কাস্টমারের তালিকা ও হিসাব পরের ধাপে আসছে।',
-          ),
+          const PartiesPage(),
           const ComingSoonPage(
             title: 'রিপোর্ট',
             note: 'দৈনিক, মাসিক ও বার্ষিক রিপোর্ট এবং PDF পরে আসছে।',
