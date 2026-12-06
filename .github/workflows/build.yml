@@ -2,6 +2,8 @@ name: পরীক্ষা ও APK
 on:
   push:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -35,3 +37,11 @@ jobs:
         with:
           name: business-app-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
+      - name: APK ডাউনলোড লিংক (Releases)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-debug.apk business-app-test.apk
+          gh release delete test-latest --yes --cleanup-tag || true
+          gh release create test-latest business-app-test.apk --prerelease --title "পরীক্ষার APK (সর্বশেষ)" --notes "শুধু পরীক্ষার জন্য। আসল ব্যবসার তথ্য রাখবেন না।"
