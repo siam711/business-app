@@ -37,7 +37,8 @@ void main() {
     await t.pumpAndSettle();
     await t.enterText(find.byType(TextFormField).first, 'abc');
     await t.enterText(find.byType(TextFormField).last, '123456');
-    await t.pump(); // বাটন চালু হওয়ার ফ্রেম    await t.tap(find.widgetWithText(FilledButton, 'লগইন'));
+    await t.pump();
+    await t.tap(find.widgetWithText(FilledButton, 'লগইন'));
     await t.pumpAndSettle();
     expect(find.text('ইমেইলটি সঠিক নয়'), findsOneWidget);
     expect(auth.currentUserId, isNull);
@@ -50,7 +51,8 @@ void main() {
 
     await t.enterText(find.byType(TextFormField).first, 'a@b.com');
     await t.enterText(find.byType(TextFormField).last, '123456');
-    await t.pump(); // বাটন চালু হওয়ার ফ্রেম    await t.tap(find.widgetWithText(FilledButton, 'লগইন'));
+    await t.pump();
+    await t.tap(find.widgetWithText(FilledButton, 'লগইন'));
     await t.pumpAndSettle();
     expect(find.text('ব্যবসা সেটআপ'), findsOneWidget);
 
@@ -110,7 +112,8 @@ void main() {
     await t.enterText(f.at(1), '০১৭১২৩৪৫৬৭৮');
     await t.enterText(f.at(2), 'k@b.com');
     await t.enterText(f.at(3), '123456');
-    await t.pump(); // বাটন চালু হওয়ার ফ্রেম    await t.tap(find.widgetWithText(FilledButton, 'অ্যাকাউন্ট খুলুন'));
+    await t.pump();
+    await t.tap(find.widgetWithText(FilledButton, 'অ্যাকাউন্ট খুলুন'));
     await t.pumpAndSettle();
 
     expect(auth.lastSignUp,
@@ -130,7 +133,8 @@ void main() {
     await t.enterText(f.at(1), '123');
     await t.enterText(f.at(2), 'k@b.com');
     await t.enterText(f.at(3), '123456');
-    await t.pump(); // বাটন চালু হওয়ার ফ্রেম    await t.tap(find.widgetWithText(FilledButton, 'অ্যাকাউন্ট খুলুন'));
+    await t.pump();
+    await t.tap(find.widgetWithText(FilledButton, 'অ্যাকাউন্ট খুলুন'));
     await t.pumpAndSettle();
     expect(find.textContaining('নম্বরটি সঠিক নয়'), findsOneWidget);
     expect(auth.lastSignUp, isNull);
