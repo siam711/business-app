@@ -59,7 +59,8 @@ void main() {
   testWidgets('পণ্যের হিসাব ও নতুন পণ্য যোগ কাজ করে', (t) async {
     await t.pumpWidget(_app());
     await t.pumpAndSettle();
-    await t.ensureVisible(find.text('পণ্যের হিসাব'));
+    await t.scrollUntilVisible(find.text('পণ্যের হিসাব'), 200,
+        scrollable: find.byType(Scrollable).first);
     await t.tap(find.text('পণ্যের হিসাব'));
     await t.pumpAndSettle();
     expect(find.textContaining('এখনো কোনো পণ্য নেই'), findsOneWidget);
