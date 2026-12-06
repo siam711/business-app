@@ -1,0 +1,37 @@
+name: পরীক্ষা ও APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Fonts
+        run: |
+          mkdir -p assets/fonts
+          for w in Regular SemiBold; do
+            f=assets/fonts/HindSiliguri-$w.ttf
+            [ -f $f ] || curl -sSfL -o $f https://github.com/google/fonts/raw/main/ofl/hindsiliguri/HindSiliguri-$w.ttf
+          done
+      - name: Android folder
+        run: |
+          flutter create --platforms=android --org com.example --project-name business_app .
+          rm -f test/widget_test.dart
+      - run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+      - run: flutter pub get
+      - run: dart run build_runner build --delete-conflicting-outputs
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build apk --debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: business-app-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
