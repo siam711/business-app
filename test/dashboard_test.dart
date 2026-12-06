@@ -64,6 +64,7 @@ void main() {
     await t.pumpAndSettle();
     await t.scrollUntilVisible(find.text('পণ্যের হিসাব'), 200,
         scrollable: find.byType(Scrollable).first);
+    await t.pumpAndSettle(); // স্ট্রিমের প্রথম মান আসতে দিন
     await t.tap(find.text('পণ্যের হিসাব'));
     await t.pumpAndSettle();
     expect(find.textContaining('এখনো কোনো পণ্য নেই'), findsOneWidget);
@@ -110,6 +111,7 @@ void main() {
     await t.pumpAndSettle();
     await t.scrollUntilVisible(find.text('আমার পাওনা'), 300,
         scrollable: find.byType(Scrollable).first);
+    await t.pumpAndSettle(); // স্ট্রিমের প্রথম মান আসতে দিন
     expect(find.text('৳৫০০.০০'), findsWidgets);
     expect(find.text('৳১,২০০.০০'), findsOneWidget);
   });
