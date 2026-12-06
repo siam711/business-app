@@ -91,7 +91,7 @@ void main() {
     expect(auth.currentUserId, isNull);
   });
 
-  testWidgets('পাওনা ও দেনা কার্ডে আসল যোগফল, বাকিতে কাস্টমার যোগ করলে বাড়ে',
+  testWidgets('পাওনা ও দেনা কার্ডে আসল যোগফল দেখায়',
       (t) async {
     final parties = FakePartyRepository();
     await parties.add(
@@ -108,7 +108,8 @@ void main() {
       child: const MaterialApp(home: DashboardShell(business: _biz)),
     ));
     await t.pumpAndSettle();
-    await t.ensureVisible(find.text('আমার পাওনা'));
+    await t.scrollUntilVisible(find.text('আমার পাওনা'), 300,
+        scrollable: find.byType(Scrollable).first);
     expect(find.text('৳৫০০.০০'), findsWidgets);
     expect(find.text('৳১,২০০.০০'), findsOneWidget);
   });
