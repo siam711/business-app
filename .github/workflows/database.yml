@@ -1,0 +1,24 @@
+name: ডেটাবেজ নিরাপত্তা পরীক্ষা
+on:
+  push:
+    paths: ['supabase/**']
+  workflow_dispatch:
+jobs:
+  rls:
+    runs-on: ubuntu-latest
+    services:
+      pg:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: pw }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      PGPASSWORD: pw
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          P="psql -h localhost -U postgres -v ON_ERROR_STOP=1 -q"
+          $P -f supabase/tests/stub_auth.sql
+          for f in supabase/migrations/*.sql; do $P -f "$f"; done
+          $P -f supabase/tests/rls_test.sql
