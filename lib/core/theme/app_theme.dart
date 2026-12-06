@@ -1,0 +1,21 @@
+import 'package:flutter/material.dart';
+
+import 'app_colors.dart';
+
+ThemeData buildAppTheme() {
+  final scheme = ColorScheme.fromSeed(seedColor: AppColors.primary).copyWith(
+    primary: AppColors.primary,
+    surface: AppColors.background,
+    onSurface: AppColors.text,
+    error: AppColors.warning,
+  );
+  return ThemeData(
+    colorScheme: scheme,
+    fontFamily: 'HindSiliguri',
+    scaffoldBackgroundColor: AppColors.background,
+    appBarTheme: const AppBarTheme(
+      backgroundColor: AppColors.darkOrange,
+      foregroundColor: Colors.white,
+    ),
+  );
+}
