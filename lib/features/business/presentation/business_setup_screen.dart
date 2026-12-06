@@ -1,0 +1,175 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/theme/app_colors.dart';
+import '../../auth/application/auth_providers.dart';
+import '../../auth/domain/auth_repository.dart';
+import '../application/business_providers.dart';
+import '../domain/business.dart';
+
+class BusinessSetupScreen extends ConsumerStatefulWidget {
+  const BusinessSetupScreen({super.key});
+
+  @override
+  ConsumerState<BusinessSetupScreen> createState() =>
+      _BusinessSetupScreenState();
+}
+
+class _BusinessSetupScreenState extends ConsumerState<BusinessSetupScreen> {
+  final _form = GlobalKey<FormState>();
+  final _ownerName = TextEditingController();
+  final _name = TextEditingController();
+  final _address = TextEditingController();
+  BusinessType? _type;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _ownerName.dispose();
+    _name.dispose();
+    _address.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!_form.currentState!.validate()) return;
+    if (_type == null) {
+      setState(() => _error = 'ব্যবসার ধরন বাছুন');
+      return;
+    }
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('নিশ্চিত করুন'),
+        content: Text('ব্যবসা: ${_name.text.trim()}\n'
+            'ধরন: ${_type!.label}\n'
+            'মালিক: ${_ownerName.text.trim()}'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('বাতিল'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('সংরক্ষণ করুন'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final address = _address.text.trim();
+      await ref.read(businessRepositoryProvider).create(
+            ownerName: _ownerName.text.trim(),
+            name: _name.text.trim(),
+            type: _type!,
+            address: address.isEmpty ? null : address,
+          );
+      ref.invalidate(myBusinessProvider);
+    } on AppException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  String? _required(String? v, String message) =>
+      (v ?? '').trim().isEmpty ? message : null;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('ব্যবসা সেটআপ'),
+        actions: [
+          TextButton(
+            onPressed:
+                _busy ? null : () => ref.read(authRepositoryProvider).signOut(),
+            child: const Text('লগআউট', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          Form(
+            key: _form,
+            child: Column(
+              children: [
+                TextFormField(
+                  controller: _ownerName,
+                  decoration: const InputDecoration(
+                    labelText: 'আপনার নাম',
+                    filled: true,
+                    fillColor: AppColors.card,
+                  ),
+                  validator: (v) => _required(v, 'আপনার নাম লিখুন'),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _name,
+                  decoration: const InputDecoration(
+                    labelText: 'ব্যবসার নাম',
+                    filled: true,
+                    fillColor: AppColors.card,
+                  ),
+                  validator: (v) => _required(v, 'ব্যবসার নাম লিখুন'),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _address,
+                  decoration: const InputDecoration(
+                    labelText: 'ঠিকানা (ঐচ্ছিক)',
+                    filled: true,
+                    fillColor: AppColors.card,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          const Text(
+            'ব্যবসার ধরন',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final t in BusinessType.values)
+                ChoiceChip(
+                  label: Text(t.label),
+                  selected: _type == t,
+                  onSelected: _busy
+                      ? null
+                      : (_) => setState(() {
+                            _type = t;
+                            _error = null;
+                          }),
+                ),
+            ],
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 12),
+            Text(_error!, style: const TextStyle(color: AppColors.warning)),
+          ],
+          const SizedBox(height: 24),
+          SizedBox(
+            height: 52,
+            child: FilledButton(
+              onPressed: _busy ? null : _save,
+              child: Text(_busy ? 'অপেক্ষা করুন…' : 'এগিয়ে যান'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

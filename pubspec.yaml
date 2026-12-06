@@ -14,6 +14,7 @@ dependencies:
   flutter_riverpod: ^2.6.1
   drift: ^2.20.0
   drift_flutter: ^0.2.0
+  supabase_flutter: ^2.8.0
 
 dev_dependencies:
   flutter_test:

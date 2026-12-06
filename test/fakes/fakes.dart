@@ -1,0 +1,64 @@
+import 'dart:async';
+
+import 'package:business_app/features/auth/domain/auth_repository.dart';
+import 'package:business_app/features/business/domain/business.dart';
+import 'package:business_app/features/business/domain/business_repository.dart';
+
+class FakeAuthRepository implements AuthRepository {
+  FakeAuthRepository({String? userId}) : _userId = userId;
+  String? _userId;
+  final _ctrl = StreamController<String?>.broadcast();
+  bool failNextSignIn = false;
+
+  @override
+  String? get currentUserId => _userId;
+
+  @override
+  Stream<String?> userIdChanges() => _ctrl.stream;
+
+  @override
+  Future<bool> signUp({required String email, required String password}) async {
+    _userId = 'u1';
+    _ctrl.add(_userId);
+    return true;
+  }
+
+  @override
+  Future<void> signIn({required String email, required String password}) async {
+    if (failNextSignIn) throw const AppException('ইমেইল বা পাসওয়ার্ড ভুল।');
+    _userId = 'u1';
+    _ctrl.add(_userId);
+  }
+
+  @override
+  Future<void> signOut() async {
+    _userId = null;
+    _ctrl.add(null);
+  }
+}
+
+class FakeBusinessRepository implements BusinessRepository {
+  FakeBusinessRepository([this.stored]);
+  Business? stored;
+  int createCalls = 0;
+
+  @override
+  Future<Business?> fetchMine() async => stored;
+
+  @override
+  Future<Business> create({
+    required String ownerName,
+    required String name,
+    required BusinessType type,
+    String? address,
+  }) async {
+    createCalls++;
+    return stored = Business(
+      id: 'b1',
+      ownerName: ownerName,
+      name: name,
+      type: type,
+      address: address,
+    );
+  }
+}
