@@ -107,7 +107,10 @@ class _BusinessSetupScreenState extends ConsumerState<BusinessSetupScreen> {
           ),
         ],
       ),
-      body: ListView(
+      body: Column(
+        children: [
+          Expanded(
+            child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           AppFormCard(
@@ -171,10 +174,26 @@ class _BusinessSetupScreenState extends ConsumerState<BusinessSetupScreen> {
             const SizedBox(height: 12),
             Text(_error!, style: const TextStyle(color: AppColors.warning)),
           ],
-          const SizedBox(height: 24),
-          appPrimaryButton(
-            label: _busy ? 'অপেক্ষা করুন…' : 'এগিয়ে যান',
-            onPressed: _busy ? null : _save,
+        ],
+      ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+              child: ListenableBuilder(
+                listenable: Listenable.merge([_ownerName, _name]),
+                builder: (context, _) => appPrimaryButton(
+                  label: _busy ? 'অপেক্ষা করুন…' : 'এগিয়ে যান',
+                  onPressed: _busy ||
+                          _type == null ||
+                          _ownerName.text.trim().isEmpty ||
+                          _name.text.trim().isEmpty
+                      ? null
+                      : _save,
+                ),
+              ),
+            ),
           ),
         ],
       ),

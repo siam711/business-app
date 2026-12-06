@@ -44,6 +44,8 @@ Widget appPrimaryButton({
       style: FilledButton.styleFrom(
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
+        disabledBackgroundColor: const Color(0x66E98225),
+        disabledForegroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
       ),
