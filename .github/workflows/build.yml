@@ -20,7 +20,7 @@ jobs:
         run: |
           flutter create --platforms=android --org com.example --project-name business_app .
           rm -f test/widget_test.dart
-          sed -i 's/android:label="[^"]*"/android:label="হিসাবি"/' android/app/src/main/AndroidManifest.xml
+          sed -i 's/android:label="[^"]*"/android:label="Khatazo"/' android/app/src/main/AndroidManifest.xml
           grep -n 'android:label' android/app/src/main/AndroidManifest.xml
       - run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
       - run: flutter pub get
