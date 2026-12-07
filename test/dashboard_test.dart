@@ -61,7 +61,9 @@ void main() {
   testWidgets('অসম্পূর্ণ ফিচার চাপা যায় না, ভুয়া সংখ্যা নেই', (t) async {
     await t.pumpWidget(_app());
     await t.pumpAndSettle();
-    await t.tap(find.text('পণ্য কিনুন'), warnIfMissed: false);
+    await t.scrollUntilVisible(find.text('তাগাদা পাঠাই'), 300,
+        scrollable: find.byType(Scrollable).first);
+    await t.tap(find.text('তাগাদা পাঠাই'), warnIfMissed: false);
     await t.pumpAndSettle();
     expect(find.byType(AppBar), findsNothing); // কোনো নতুন স্ক্রিন খোলেনি
     expect(find.text('শীঘ্রই'), findsWidgets);
