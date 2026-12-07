@@ -5,11 +5,15 @@ import '../../../core/theme/app_colors.dart';
 import '../../announcements/application/announcement_providers.dart';
 import '../../business/domain/business.dart';
 import '../../../core/money/money_format.dart';
+import '../../cash/application/cash_providers.dart';
 import '../../parties/application/party_providers.dart';
 import '../../parties/domain/party.dart';
 import '../../parties/presentation/parties_page.dart';
 import '../../parties/presentation/party_form_screen.dart';
 import '../../products/presentation/product_form_screen.dart';
+import '../../sales/application/sales_providers.dart';
+import '../../sales/presentation/sale_screen.dart';
+import '../../sales/presentation/sales_list_screen.dart';
 import '../../products/presentation/products_screen.dart';
 import 'widgets/soon.dart';
 
@@ -86,6 +90,7 @@ class DashboardPage extends ConsumerWidget {
                         _QuickActions(
                           onAddProduct: () =>
                               _push(context, const ProductFormScreen()),
+                          onSell: () => _push(context, const SaleScreen()),
                           onAddCustomer: () => _push(context,
                               const PartyFormScreen(kind: PartyKind.customer)),
                         ),
@@ -273,21 +278,28 @@ class _Tile extends StatelessWidget {
       );
 }
 
-class _SummaryRow extends StatelessWidget {
+class _SummaryRow extends ConsumerWidget {
   const _SummaryRow();
 
-  Widget _cell(String label, IconData icon) => Expanded(
+  Widget _cell(String label, IconData icon, int? value,
+          {VoidCallback? onTap, Color? color}) =>
+      Expanded(
         child: _Tile(
+          onTap: onTap,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(icon, size: 20, color: AppColors.darkOrange),
               const SizedBox(height: 8),
-              const Text('—',
-                  style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.text)),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(value == null ? '—' : formatTaka(value),
+                    style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: color ?? AppColors.text)),
+              ),
               Text(label,
                   style: const TextStyle(
                       fontSize: 12, color: AppColors.secondaryText)),
@@ -297,22 +309,30 @@ class _SummaryRow extends StatelessWidget {
       );
 
   @override
-  Widget build(BuildContext context) => Soon(
-        child: Row(
-          children: [
-            _cell('আজকের বিক্রি', Icons.shopping_bag_outlined),
-            const SizedBox(width: 8),
-            _cell('বর্তমান নগদ', Icons.account_balance_wallet_outlined),
-            const SizedBox(width: 8),
-            _cell('আজকের লাভ', Icons.trending_up),
-          ],
-        ),
-      );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final today = ref.watch(salesTodayProvider).valueOrNull;
+    final cash = ref.watch(cashBalanceProvider).valueOrNull;
+    return Row(
+      children: [
+        _cell('আজকের বিক্রি', Icons.shopping_bag_outlined, today?.salesPaisa,
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => const SalesListScreen()))),
+        const SizedBox(width: 8),
+        _cell('বর্তমান নগদ', Icons.account_balance_wallet_outlined, cash),
+        const SizedBox(width: 8),
+        _cell('আজকের লাভ', Icons.trending_up, today?.profitPaisa),
+      ],
+    );
+  }
 }
 
 class _QuickActions extends StatelessWidget {
-  const _QuickActions(
-      {required this.onAddProduct, required this.onAddCustomer});
+  const _QuickActions({
+    required this.onAddProduct,
+    required this.onAddCustomer,
+    required this.onSell,
+  });
+  final VoidCallback onSell;
   final VoidCallback onAddProduct;
   final VoidCallback onAddCustomer;
 
@@ -337,7 +357,7 @@ class _QuickActions extends StatelessWidget {
     }
 
     final items = [
-      item('বিক্রি করুন', Icons.sell_outlined),
+      item('বিক্রি করুন', Icons.sell_outlined, onTap: onSell),
       item('পণ্য কিনুন', Icons.shopping_cart_outlined),
       item('কাস্টমার যোগ করুন', Icons.person_add_alt_outlined,
           onTap: onAddCustomer),
@@ -509,23 +529,54 @@ class _PartiesTabsState extends State<_PartiesTabs>
   }
 }
 
-class _RecentTransactions extends StatelessWidget {
+class _RecentTransactions extends ConsumerWidget {
   const _RecentTransactions();
 
   @override
-  Widget build(BuildContext context) => _Tile(
-        child: const Row(
-          children: [
-            Icon(Icons.history, color: AppColors.secondaryText),
-            SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'বিক্রি, কেনা, জমা ও খরচের তালিকা এখানে দেখা যাবে',
-                style: TextStyle(color: AppColors.secondaryText),
-              ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sales = ref.watch(recentSalesProvider(5)).valueOrNull ?? [];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (sales.isEmpty)
+          const _Tile(
+            child: Row(
+              children: [
+                Icon(Icons.history, color: AppColors.secondaryText),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text('এখনো কোনো বিক্রি নেই',
+                      style: TextStyle(color: AppColors.secondaryText)),
+                ),
+              ],
             ),
-            SoonBadge(),
-          ],
+          )
+        else ...[
+          for (final s in sales) SaleTile(sale: s),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => const SalesListScreen())),
+              child: const Text('সব দেখুন ›'),
+            ),
+          ),
+        ],
+        const Padding(
+          padding: EdgeInsets.only(top: 4),
+          child: Row(
+            children: [
+              SoonBadge(),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text('কেনা, টাকা জমা ও খরচ এখানে যোগ হবে',
+                    style: TextStyle(
+                        fontSize: 12, color: AppColors.secondaryText)),
+              ),
+            ],
+          ),
         ),
-      );
+      ],
+    );
+  }
 }

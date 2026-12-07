@@ -40,7 +40,9 @@ class Product {
 
 enum StockMovementKind {
   opening('opening', 'শুরুর স্টক'),
-  adjustment('adjustment', 'স্টক সমন্বয়');
+  adjustment('adjustment', 'স্টক সমন্বয়'),
+  sale('sale', 'বিক্রি'),
+  saleCancel('sale_cancel', 'বিক্রি বাতিল');
 
   const StockMovementKind(this.code, this.label);
   final String code;

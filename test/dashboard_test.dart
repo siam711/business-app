@@ -3,14 +3,18 @@ import 'package:business_app/features/announcements/domain/announcement.dart';
 import 'package:business_app/features/auth/application/auth_providers.dart';
 import 'package:business_app/features/business/domain/business.dart';
 import 'package:business_app/features/dashboard/presentation/dashboard_shell.dart';
+import 'package:business_app/features/cash/application/cash_providers.dart';
 import 'package:business_app/features/parties/application/party_providers.dart';
+import 'package:business_app/features/sales/application/sales_providers.dart';
 import 'package:business_app/features/parties/domain/party.dart';
+import 'package:business_app/features/sales/domain/sale.dart';
 import 'package:business_app/features/products/application/product_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fakes/fake_party_repository.dart';
+import 'fakes/fake_sales_cash.dart';
 import 'fakes/fakes.dart';
 import 'fakes/fake_product_repository.dart';
 
@@ -28,6 +32,8 @@ Widget _app({Announcement? notice}) => ProviderScope(
         latestAnnouncementProvider.overrideWith((ref) async => notice),
         productRepositoryProvider.overrideWithValue(FakeProductRepository()),
         partyRepositoryProvider.overrideWithValue(FakePartyRepository()),
+        salesRepositoryProvider.overrideWithValue(FakeSalesRepository()),
+        cashRepositoryProvider.overrideWithValue(FakeCashRepository()),
       ],
       child: const MaterialApp(home: DashboardShell(business: _biz)),
     );
@@ -53,7 +59,7 @@ void main() {
   testWidgets('অসম্পূর্ণ ফিচার চাপা যায় না, ভুয়া সংখ্যা নেই', (t) async {
     await t.pumpWidget(_app());
     await t.pumpAndSettle();
-    await t.tap(find.text('বিক্রি করুন'), warnIfMissed: false);
+    await t.tap(find.text('পণ্য কিনুন'), warnIfMissed: false);
     await t.pumpAndSettle();
     expect(find.byType(AppBar), findsNothing); // কোনো নতুন স্ক্রিন খোলেনি
     expect(find.text('শীঘ্রই'), findsWidgets);
@@ -77,6 +83,8 @@ void main() {
         authRepositoryProvider.overrideWithValue(auth),
         latestAnnouncementProvider.overrideWith((ref) async => null),
         partyRepositoryProvider.overrideWithValue(FakePartyRepository()),
+        salesRepositoryProvider.overrideWithValue(FakeSalesRepository()),
+        cashRepositoryProvider.overrideWithValue(FakeCashRepository()),
       ],
       child: const MaterialApp(home: DashboardShell(business: _biz)),
     ));
@@ -105,6 +113,8 @@ void main() {
             .overrideWithValue(FakeAuthRepository(userId: 'u1')),
         latestAnnouncementProvider.overrideWith((ref) async => null),
         partyRepositoryProvider.overrideWithValue(parties),
+        salesRepositoryProvider.overrideWithValue(FakeSalesRepository()),
+        cashRepositoryProvider.overrideWithValue(FakeCashRepository()),
       ],
       child: const MaterialApp(home: DashboardShell(business: _biz)),
     ));
@@ -114,5 +124,26 @@ void main() {
     await t.pumpAndSettle(); // স্ট্রিমের প্রথম মান আসতে দিন
     expect(find.text('৳৫০০.০০'), findsWidgets);
     expect(find.text('৳১,২০০.০০'), findsOneWidget);
+  });
+
+  testWidgets('আজকের বিক্রি, নগদ ও লাভ আলাদা সংখ্যায় আসল মান দেখায়', (t) async {
+    await t.pumpWidget(ProviderScope(
+      overrides: [
+        authRepositoryProvider
+            .overrideWithValue(FakeAuthRepository(userId: 'u1')),
+        latestAnnouncementProvider.overrideWith((ref) async => null),
+        partyRepositoryProvider.overrideWithValue(FakePartyRepository()),
+        salesRepositoryProvider.overrideWithValue(FakeSalesRepository(
+            today: const SalesToday(
+                salesPaisa: 500000, profitPaisa: 70000, count: 3))),
+        cashRepositoryProvider
+            .overrideWithValue(FakeCashRepository(123000)),
+      ],
+      child: const MaterialApp(home: DashboardShell(business: _biz)),
+    ));
+    await t.pumpAndSettle();
+    expect(find.text('৳৫,০০০.০০'), findsOneWidget); // বিক্রি
+    expect(find.text('৳১,২৩০.০০'), findsOneWidget); // নগদ, বিক্রির থেকে আলাদা
+    expect(find.text('৳৭০০.০০'), findsOneWidget); // লাভ
   });
 }

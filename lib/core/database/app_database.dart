@@ -1,7 +1,9 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import '../../features/cash/data/cash_tables.dart';
 import '../../features/parties/data/party_tables.dart';
+import '../../features/sales/data/sale_tables.dart';
 import '../../features/products/data/product_tables.dart';
 
 part 'app_database.g.dart';
@@ -14,7 +16,7 @@ class AppMeta extends Table {
   Set<Column> get primaryKey => {key};
 }
 
-@DriftDatabase(tables: [AppMeta, Products, StockMovements, Parties, PartyEntries])
+@DriftDatabase(tables: [AppMeta, Products, StockMovements, Parties, PartyEntries, CashEntries, Sales, SaleItems])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
       : super(executor ?? driftDatabase(name: 'business_app'));
@@ -24,7 +26,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// টেবিল বদলালে সংখ্যা বাড়াতে হবে এবং onUpgrade-এ ধাপ যোগ করতে হবে।
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   /// পুরোনো তথ্য না ছুঁয়ে শুধু নতুন টেবিল যোগ হয়।
   @override
@@ -38,6 +40,11 @@ class AppDatabase extends _$AppDatabase {
           if (from < 3) {
             await m.createTable(parties);
             await m.createTable(partyEntries);
+          }
+          if (from < 4) {
+            await m.createTable(cashEntries);
+            await m.createTable(sales);
+            await m.createTable(saleItems);
           }
         },
         beforeOpen: (details) async {

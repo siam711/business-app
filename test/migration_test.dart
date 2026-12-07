@@ -7,7 +7,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('সংস্করণ ১ থেকে ৩: পুরোনো তথ্য থাকে, নতুন টেবিল চালু হয়', () async {
+  test('সংস্করণ ১ থেকে ৪: পুরোনো তথ্য থাকে, নতুন টেবিল চালু হয়', () async {
     final db = AppDatabase(NativeDatabase.memory(setup: (raw) {
       raw.execute(
           'CREATE TABLE app_meta (key TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (key))');
@@ -28,7 +28,7 @@ void main() {
     );
     expect((await repo.watchAll().first).single.stockMilli, 2000);
 
-    // সংস্করণ ৩-এর নতুন টেবিলও চালু
+    // সংস্করণ ৩-৪-এর নতুন টেবিলও চালু
     final parties = DriftPartyRepository(db, 'b1');
     await parties.add(
         kind: PartyKind.customer, name: 'রহিম', openingBalancePaisa: 100);

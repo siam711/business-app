@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/errors/app_exception.dart';
+import '../../cash/data/cash_tables.dart';
 import '../domain/party.dart';
 import '../domain/party_repository.dart';
 
@@ -155,13 +156,26 @@ class DriftPartyRepository implements PartyRepository {
       throw const AppException('টাকার অঙ্ক শূন্যের বেশি হতে হবে।');
     }
     await _db.transaction(() async {
-      await _require(id);
+      final party = await _require(id);
       final balance = await _balanceOf(id);
       if (amountPaisa > balance) {
         throw const AppException('বাকির চেয়ে বেশি টাকা লেখা যাবে না।');
       }
+      final at = _now();
       await _insertEntry(
-          id, PartyEntryKind.payment, -amountPaisa, _clean(note), _now());
+          id, PartyEntryKind.payment, -amountPaisa, _clean(note), at);
+      // কাস্টমার দিলে নগদ বাড়ে; সাপ্লায়ারকে দিলে নগদ কমে।
+      final isCustomer = party.kind == PartyKind.customer.code;
+      await _db.into(_db.cashEntries).insert(CashEntriesCompanion.insert(
+            id: _uuid.v4(),
+            businessId: _businessId,
+            kind: isCustomer
+                ? CashKinds.customerPayment
+                : CashKinds.supplierPayment,
+            deltaPaisa: isCustomer ? amountPaisa : -amountPaisa,
+            refId: Value(id),
+            createdAt: at,
+          ));
     });
   }
 
