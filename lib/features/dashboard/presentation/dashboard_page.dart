@@ -181,6 +181,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                         right: 16,
                         bottom: 16,
                         child: FloatingActionButton(
+                          heroTag: null,
                           backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
                           tooltip: 'নতুন কাস্টমার/সাপ্লায়ার',

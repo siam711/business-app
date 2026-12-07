@@ -40,8 +40,15 @@ Widget _app({Announcement? notice}) => ProviderScope(
       child: const MaterialApp(home: DashboardShell(business: _biz)),
     );
 
+void _tall(WidgetTester t) {
+  t.view.physicalSize = const Size(1080, 2600);
+  t.view.devicePixelRatio = 2.0;
+  addTearDown(t.view.reset);
+}
+
 void main() {
   testWidgets('ব্যবসার নাম, নোটিশ ও নিচের চার মেনু দেখায়', (t) async {
+    _tall(t);
     await t.pumpWidget(_app(
         notice: const Announcement(id: '1', title: 'নতুন নোটিশ', body: 'বিবরণ')));
     await t.pumpAndSettle();
@@ -53,12 +60,14 @@ void main() {
   });
 
   testWidgets('নোটিশ না থাকলে ব্যানার নেই', (t) async {
+    _tall(t);
     await t.pumpWidget(_app());
     await t.pumpAndSettle();
     expect(find.byIcon(Icons.campaign_outlined), findsNothing);
   });
 
   testWidgets('অসম্পূর্ণ ফিচার আরও পাতায় "শীঘ্রই", চাপলে কিছু খোলে না', (t) async {
+    _tall(t);
     await t.pumpWidget(_app());
     await t.pumpAndSettle();
     await t.tap(find.text('আরও'));
@@ -72,6 +81,7 @@ void main() {
   });
 
   testWidgets('বিক্রি করুন ও নতুন কাস্টমার শর্টকাট আসল স্ক্রিন খোলে', (t) async {
+    _tall(t);
     await t.pumpWidget(_app());
     await t.pumpAndSettle();
     await t.tap(find.text('কাস্টমার যোগ করুন'));
@@ -80,6 +90,7 @@ void main() {
   });
 
   testWidgets('পণ্যের হিসাব ও নতুন পণ্য যোগ কাজ করে', (t) async {
+    _tall(t);
     await t.pumpWidget(_app());
     await t.pumpAndSettle();
     await t.tap(find.text('পণ্যের হিসাব'));
@@ -88,6 +99,7 @@ void main() {
   });
 
   testWidgets('আরও মেনুতে লগআউট নিশ্চিতকরণসহ', (t) async {
+    _tall(t);
     final auth = FakeAuthRepository(userId: 'u1');
     await t.pumpWidget(ProviderScope(
       overrides: [
@@ -103,6 +115,8 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('আরও'));
     await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.text('লগআউট'), 300,
+        scrollable: find.byType(Scrollable).last);
     await t.tap(find.widgetWithText(ListTile, 'লগআউট'));
     await t.pumpAndSettle();
     expect(find.text('আপনি কি লগআউট করতে চান?'), findsOneWidget);
@@ -114,6 +128,7 @@ void main() {
 
   testWidgets('পাওনা ও দেনা কার্ডে আসল যোগফল দেখায়',
       (t) async {
+    _tall(t);
     final parties = FakePartyRepository();
     await parties.add(
         kind: PartyKind.customer, name: 'রহিম', openingBalancePaisa: 50000);
@@ -137,6 +152,7 @@ void main() {
   });
 
   testWidgets('আজকের বিক্রি, নগদ ও লাভ আলাদা সংখ্যায় আসল মান দেখায়', (t) async {
+    _tall(t);
     await t.pumpWidget(ProviderScope(
       overrides: [
         authRepositoryProvider

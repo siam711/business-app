@@ -33,6 +33,7 @@ class PartiesPage extends StatelessWidget {
             children: [for (final k in PartyKind.values) PartyList(kind: k)],
           ),
           floatingActionButton: FloatingActionButton.extended(
+            heroTag: null,
             backgroundColor: AppColors.primary,
             foregroundColor: Colors.white,
             icon: const Icon(Icons.person_add_alt_1),
