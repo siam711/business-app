@@ -88,7 +88,9 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       backgroundColor: Colors.white,
       body: Column(
         children: [
-          SafeArea(
+          Container(
+            color: AppColors.primary,
+            child: SafeArea(
             bottom: false,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
@@ -116,6 +118,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                 ],
               ),
             ),
+          ),
           ),
           if (notice != null)
             InkWell(
