@@ -83,6 +83,8 @@ void main() {
     expect(
         t.widget<FilledButton>(find.widgetWithText(FilledButton, 'বিক্রি নিশ্চিত করুন')).onPressed,
         isNull);
+    await t.ensureVisible(find.text('নগদ ক্রেতা'));
+    await t.pumpAndSettle();
     await t.tap(find.text('নগদ ক্রেতা'));
     await t.pumpAndSettle();
     await t.tap(find.text('রহিম'));
