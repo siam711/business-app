@@ -38,6 +38,7 @@ class Party {
     this.phone,
     this.address,
     required this.balancePaisa,
+    this.lastActivityAt,
   });
 
   final String id;
@@ -49,6 +50,9 @@ class Party {
   /// ধনাত্মক = বাকি আছে (কাস্টমার দেবে / আমি সাপ্লায়ারকে দেব)।
   /// ঋণাত্মক = অগ্রিম জমা।
   final int balancePaisa;
+
+  /// সর্বশেষ লেনদেনের সময়; লেনদেন না থাকলে খোলার সময়।
+  final DateTime? lastActivityAt;
 }
 
 class PartyEntry {

@@ -13,8 +13,12 @@ ThemeData buildAppTheme() {
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.background,
     appBarTheme: const AppBarTheme(
-      backgroundColor: AppColors.darkOrange,
+      backgroundColor: AppColors.primary,
       foregroundColor: Colors.white,
+    ),
+    navigationBarTheme: const NavigationBarThemeData(
+      backgroundColor: Colors.white,
+      indicatorColor: AppColors.primarySoft,
     ),
   );
 }

@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/money/money_format.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/utils/date_format.dart';
 import '../../announcements/application/announcement_providers.dart';
 import '../../business/domain/business.dart';
-import '../../../core/money/money_format.dart';
 import '../../cash/application/cash_providers.dart';
 import '../../cash/domain/cash_txn.dart';
 import '../../cash/presentation/cash_book_screen.dart';
@@ -13,29 +12,43 @@ import '../../cash/presentation/cash_txn_form_screen.dart';
 import '../../parties/application/party_providers.dart';
 import '../../parties/domain/party.dart';
 import '../../parties/presentation/parties_page.dart';
+import '../../parties/presentation/party_detail_screen.dart';
 import '../../parties/presentation/party_form_screen.dart';
 import '../../products/presentation/product_form_screen.dart';
-import '../../purchases/application/purchases_providers.dart';
-import '../../purchases/presentation/purchase_detail_screen.dart';
+import '../../products/presentation/products_screen.dart';
 import '../../purchases/presentation/purchase_screen.dart';
-import '../../purchases/presentation/purchases_list_screen.dart';
 import '../../sales/application/sales_providers.dart';
-import '../../sales/presentation/sale_detail_screen.dart';
 import '../../sales/presentation/sale_screen.dart';
 import '../../sales/presentation/sales_list_screen.dart';
-import '../../products/presentation/products_screen.dart';
-import 'widgets/soon.dart';
 
-class DashboardPage extends ConsumerWidget {
+const _avatarColors = [
+  Color(0xFFD9F5DD),
+  Color(0xFFFFF3C4),
+  Color(0xFFE3ECFF),
+  Color(0xFFFFE0E3),
+  Color(0xFFE6F4FF),
+];
+
+/// হোম: ওপরে রঙিন হেডার, নিচে সাদা শিটে শর্টকাট, মোট পাওনা/দেনা, খোঁজা ও তালিকা।
+class DashboardPage extends ConsumerStatefulWidget {
   const DashboardPage({super.key, required this.business});
   final Business business;
 
-  void _push(BuildContext c, Widget w) =>
-      Navigator.of(c).push(MaterialPageRoute(builder: (_) => w));
+  @override
+  ConsumerState<DashboardPage> createState() => _DashboardPageState();
+}
 
-  Future<void> _addParty(BuildContext c) async {
+class _DashboardPageState extends ConsumerState<DashboardPage> {
+  PartyKind _kind = PartyKind.customer;
+  String _query = '';
+  bool _byDue = false;
+
+  void _push(Widget w) =>
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
+
+  Future<void> _addParty() async {
     final kind = await showDialog<PartyKind>(
-      context: c,
+      context: context,
       builder: (ctx) => SimpleDialog(
         title: const Text('কাকে যোগ করবেন?'),
         children: [
@@ -47,91 +60,136 @@ class DashboardPage extends ConsumerWidget {
         ],
       ),
     );
-    if (kind != null && c.mounted) _push(c, PartyFormScreen(kind: kind));
+    if (kind != null && mounted) _push(PartyFormScreen(kind: kind));
+  }
+
+  Future<void> _showNotice() async {
+    final n = ref.read(latestAnnouncementProvider).valueOrNull;
+    if (n == null) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(n.title),
+        content: n.body == null ? null : Text(n.body!),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('ঠিক আছে')),
+        ],
+      ),
+    );
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    final notice = ref.watch(latestAnnouncementProvider).valueOrNull;
     return Scaffold(
       backgroundColor: AppColors.primary,
       body: Column(
         children: [
-          // ছবির মতো: উপরে রঙিন অংশ (নাম + নোটিশ), নিচে গোলকোণা সাদা-ক্রিম শিট
-          Container(
-            width: double.infinity,
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [AppColors.primary, Color(0xFFF2B36B)],
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: _BusinessPill(business: widget.business),
               ),
             ),
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-                child: Column(
+          ),
+          if (notice != null)
+            InkWell(
+              onTap: _showNotice,
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 26),
+                color: AppColors.primarySoft,
+                child: Row(
                   children: [
-                    _Header(business: business),
-                    const _NoticeBanner(),
+                    const Icon(Icons.campaign_outlined, color: AppColors.text),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(notice.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 15, fontWeight: FontWeight.w600)),
+                    ),
+                    const Icon(Icons.arrow_forward, color: AppColors.text),
                   ],
                 ),
               ),
             ),
-          ),
           Expanded(
-            child: Container(
-              decoration: const BoxDecoration(
-                color: AppColors.background,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-              ),
-              child: ClipRRect(
-                borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(24)),
-                child: Stack(
-                  children: [
-                    ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
-                      children: [
-                        const _SummaryRow(),
-                        const SizedBox(height: 20),
-                        const _SectionTitle('দ্রুত কাজ'),
-                        _QuickActions(
-                          onAddProduct: () =>
-                              _push(context, const ProductFormScreen()),
-                          onSell: () => _push(context, const SaleScreen()),
-                          onBuy: () => _push(context, const PurchaseScreen()),
-                          onDeposit: () => _push(context,
-                              const CashTxnFormScreen(kind: CashTxnKind.deposit)),
-                          onExpense: () => _push(context,
-                              const CashTxnFormScreen(kind: CashTxnKind.expense)),
-                          onAddCustomer: () => _push(context,
-                              const PartyFormScreen(kind: PartyKind.customer)),
+            child: Transform.translate(
+              offset: Offset(0, notice != null ? -16 : 0),
+              child: Container(
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                ),
+                child: ClipRRect(
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(24)),
+                  child: Stack(
+                    children: [
+                      ListView(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+                        children: [
+                          _Shortcuts(
+                            onSell: () => _push(const SaleScreen()),
+                            onBuy: () => _push(const PurchaseScreen()),
+                            onDeposit: () => _push(const CashTxnFormScreen(
+                                kind: CashTxnKind.deposit)),
+                            onExpense: () => _push(const CashTxnFormScreen(
+                                kind: CashTxnKind.expense)),
+                            onCash: () => _push(const CashBookScreen()),
+                            onProducts: () => _push(const ProductsScreen()),
+                            onAddCustomer: () => _push(const PartyFormScreen(
+                                kind: PartyKind.customer)),
+                            onAddProduct: () =>
+                                _push(const ProductFormScreen()),
+                          ),
+                          const SizedBox(height: 8),
+                          _Totals(
+                            onReceivable: () => _push(const PartiesPage(
+                                initialKind: PartyKind.customer)),
+                            onPayable: () => _push(const PartiesPage(
+                                initialKind: PartyKind.supplier)),
+                          ),
+                          const SizedBox(height: 10),
+                          const _TodayStats(),
+                          const SizedBox(height: 16),
+                          _SearchRow(
+                            byDue: _byDue,
+                            onChanged: (v) => setState(() => _query = v),
+                            onSort: () => setState(() => _byDue = !_byDue),
+                          ),
+                          const SizedBox(height: 12),
+                          _KindTabs(
+                            kind: _kind,
+                            onChanged: (k) => setState(() => _kind = k),
+                          ),
+                          const SizedBox(height: 4),
+                          _PartyRows(
+                            kind: _kind,
+                            query: _query,
+                            byDue: _byDue,
+                          ),
+                        ],
+                      ),
+                      Positioned(
+                        right: 16,
+                        bottom: 16,
+                        child: FloatingActionButton(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
+                          tooltip: 'নতুন কাস্টমার/সাপ্লায়ার',
+                          onPressed: _addParty,
+                          child: const Icon(Icons.person_add_alt_1),
                         ),
-                        const SizedBox(height: 20),
-                        const _SectionTitle('আমার ব্যবসা'),
-                        _Features(
-                          onCash: () => _push(context, const CashBookScreen()),
-                          onProducts: () =>
-                              _push(context, const ProductsScreen()),
-                        ),
-                        const SizedBox(height: 20),
-                        const _DuesCards(),
-                        const SizedBox(height: 20),
-                        const _SearchBar(),
-                        const SizedBox(height: 16),
-                        const _PartiesTabs(),
-                        const SizedBox(height: 20),
-                        const _SectionTitle('সাম্প্রতিক লেনদেন'),
-                        const _RecentTransactions(),
-                      ],
-                    ),
-                    Positioned(
-                      right: 16,
-                      bottom: 16,
-                      child: _AddPartyButton(onTap: () => _addParty(context)),
-                    ),
-                  ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -142,513 +200,383 @@ class DashboardPage extends ConsumerWidget {
   }
 }
 
-class _AddPartyButton extends StatelessWidget {
-  const _AddPartyButton({required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Material(
-        color: AppColors.darkOrange,
-        borderRadius: BorderRadius.circular(28),
-        elevation: 3,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(28),
-          onTap: onTap,
-          child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.person_add_alt_1, color: Colors.white),
-              SizedBox(width: 8),
-              Text('নতুন কাস্টমার/সাপ্লায়ার',
-                  style: TextStyle(
-                      color: Colors.white, fontWeight: FontWeight.w600)),
-            ],
-          ),
-        ),
-        ),
-      );
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Text(text,
-            style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: AppColors.text)),
-      );
-}
-
-class _Header extends StatelessWidget {
-  const _Header({required this.business});
+class _BusinessPill extends StatelessWidget {
+  const _BusinessPill({required this.business});
   final Business business;
 
   @override
   Widget build(BuildContext context) {
-    final initial =
-        business.name.trim().isEmpty ? '?' : business.name.trim().characters.first;
-    return Row(
+    final name = business.name.trim();
+    final initial = name.isEmpty ? '?' : name.characters.first;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // লোগো আপলোড এখনো নেই; নামের প্রথম অক্ষর দিয়ে ছোট চিহ্ন
-        CircleAvatar(
-          radius: 20,
-          backgroundColor: AppColors.primary,
-          child: Text(initial,
-              style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700)),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        Container(
+          padding: const EdgeInsets.fromLTRB(6, 6, 16, 6),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Text(business.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white)),
-              Text(business.type.label,
-                  style: const TextStyle(
-                      fontSize: 12, color: Colors.white)),
+              CircleAvatar(
+                radius: 14,
+                backgroundColor: AppColors.primary,
+                child: Text(initial,
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700)),
+              ),
+              const SizedBox(width: 8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 220),
+                child: Text(name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.w600)),
+              ),
             ],
           ),
+        ),
+        const SizedBox(height: 4),
+        Padding(
+          padding: const EdgeInsets.only(left: 6),
+          child: Text(business.type.label,
+              style: const TextStyle(color: Colors.white, fontSize: 13)),
         ),
       ],
     );
   }
 }
 
-class _NoticeBanner extends ConsumerWidget {
-  const _NoticeBanner();
+class _Shortcuts extends StatelessWidget {
+  const _Shortcuts({
+    required this.onSell,
+    required this.onBuy,
+    required this.onDeposit,
+    required this.onExpense,
+    required this.onCash,
+    required this.onProducts,
+    required this.onAddCustomer,
+    required this.onAddProduct,
+  });
+  final VoidCallback onSell,
+      onBuy,
+      onDeposit,
+      onExpense,
+      onCash,
+      onProducts,
+      onAddCustomer,
+      onAddProduct;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final notice = ref.watch(latestAnnouncementProvider).valueOrNull;
-    if (notice == null) return const SizedBox.shrink();
-    return Container(
-      margin: const EdgeInsets.only(top: 12),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.background,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.campaign_outlined, color: AppColors.darkOrange),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(notice.title,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w700, color: AppColors.text)),
-                if (notice.body != null && notice.body!.trim().isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(notice.body!,
-                        style: const TextStyle(
-                            fontSize: 13, color: AppColors.secondaryText)),
-                  ),
-              ],
-            ),
+  Widget build(BuildContext context) {
+    Widget item(String label, IconData icon, VoidCallback onTap) => InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 34, color: AppColors.primary),
+              const SizedBox(height: 8),
+              Text(label,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  style: const TextStyle(fontSize: 13, color: AppColors.text)),
+            ],
           ),
-        ],
-      ),
+        );
+    return GridView.count(
+      crossAxisCount: 4,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 12,
+      crossAxisSpacing: 4,
+      childAspectRatio: 0.9,
+      children: [
+        item('বিক্রি করুন', Icons.sell_outlined, onSell),
+        item('পণ্য কিনুন', Icons.shopping_cart_outlined, onBuy),
+        item('টাকা জমা', Icons.savings_outlined, onDeposit),
+        item('খরচ যোগ করুন', Icons.receipt_long_outlined, onExpense),
+        item('নগদ টাকার হিসাব', Icons.account_balance_wallet_outlined, onCash),
+        item('পণ্যের হিসাব', Icons.inventory_2_outlined, onProducts),
+        item('কাস্টমার যোগ করুন', Icons.person_add_alt_outlined, onAddCustomer),
+        item('নতুন পণ্য যোগ করুন', Icons.add_box_outlined, onAddProduct),
+      ],
     );
   }
 }
 
-class _Tile extends StatelessWidget {
-  const _Tile({required this.child, this.onTap, this.padding});
-  final Widget child;
-  final VoidCallback? onTap;
-  final EdgeInsetsGeometry? padding;
+class _Totals extends ConsumerWidget {
+  const _Totals({required this.onReceivable, required this.onPayable});
+  final VoidCallback onReceivable;
+  final VoidCallback onPayable;
 
-  @override
-  Widget build(BuildContext context) => Material(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(14),
-        elevation: 0.5,
+  Widget _half(String label, int? v, Color color, VoidCallback onTap) =>
+      Expanded(
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
           onTap: onTap,
           child: Padding(
-            padding: padding ?? const EdgeInsets.all(12),
-            child: child,
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Column(
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(v == null ? '—' : formatTaka(v),
+                      style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w700,
+                          color: color)),
+                ),
+                const SizedBox(height: 2),
+                Text(label, style: const TextStyle(fontSize: 14)),
+              ],
+            ),
           ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => IntrinsicHeight(
+        child: Row(
+          children: [
+            _half('আমার পাওনা',
+                ref.watch(totalOutstandingProvider(PartyKind.customer)),
+                AppColors.success, onReceivable),
+            const VerticalDivider(width: 1, thickness: 1),
+            _half('আমার দেনা',
+                ref.watch(totalOutstandingProvider(PartyKind.supplier)),
+                AppColors.primary, onPayable),
+          ],
         ),
       );
 }
 
-class _SummaryRow extends ConsumerWidget {
-  const _SummaryRow();
-
-  Widget _cell(String label, IconData icon, int? value,
-          {VoidCallback? onTap, Color? color}) =>
-      Expanded(
-        child: _Tile(
-          onTap: onTap,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(icon, size: 20, color: AppColors.darkOrange),
-              const SizedBox(height: 8),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(value == null ? '—' : formatTaka(value),
-                    style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: color ?? AppColors.text)),
-              ),
-              Text(label,
-                  style: const TextStyle(
-                      fontSize: 12, color: AppColors.secondaryText)),
-            ],
-          ),
-        ),
-      );
+/// আজকের বিক্রি, বর্তমান নগদ ও আজকের লাভ আলাদা সংখ্যায়।
+class _TodayStats extends ConsumerWidget {
+  const _TodayStats();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final today = ref.watch(salesTodayProvider).valueOrNull;
     final cash = ref.watch(cashBalanceProvider).valueOrNull;
     final expenses = ref.watch(todayExpensesProvider).valueOrNull;
-    // আজকের লাভ = বিক্রি থেকে লাভ − আজকের খরচ
     final profit =
         today == null || expenses == null ? null : today.profitPaisa - expenses;
-    return Row(
-      children: [
-        _cell('আজকের বিক্রি', Icons.shopping_bag_outlined, today?.salesPaisa,
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => const SalesListScreen()))),
-        const SizedBox(width: 8),
-        _cell('বর্তমান নগদ', Icons.account_balance_wallet_outlined, cash,
-            onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const CashBookScreen()))),
-        const SizedBox(width: 8),
-        _cell('আজকের লাভ', Icons.trending_up, profit),
-      ],
-    );
-  }
-}
 
-class _QuickActions extends StatelessWidget {
-  const _QuickActions({
-    required this.onBuy,
-    required this.onDeposit,
-    required this.onExpense,
-    required this.onAddProduct,
-    required this.onAddCustomer,
-    required this.onSell,
-  });
-  final VoidCallback onSell;
-  final VoidCallback onBuy;
-  final VoidCallback onDeposit;
-  final VoidCallback onExpense;
-  final VoidCallback onAddProduct;
-  final VoidCallback onAddCustomer;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget item(String label, IconData icon, {VoidCallback? onTap}) {
-      final tile = _Tile(
-        onTap: onTap,
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: AppColors.primary, size: 28),
-            const SizedBox(height: 6),
-            Text(label,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12, color: AppColors.text)),
-          ],
-        ),
-      );
-      return onTap == null ? Soon(child: tile) : tile;
-    }
-
-    final items = [
-      item('বিক্রি করুন', Icons.sell_outlined, onTap: onSell),
-      item('পণ্য কিনুন', Icons.shopping_cart_outlined, onTap: onBuy),
-      item('কাস্টমার যোগ করুন', Icons.person_add_alt_outlined,
-          onTap: onAddCustomer),
-      item('নতুন পণ্য যোগ করুন', Icons.add_box_outlined, onTap: onAddProduct),
-      item('টাকা জমা', Icons.savings_outlined, onTap: onDeposit),
-      item('খরচ যোগ করুন', Icons.receipt_long_outlined,
-          onTap: onExpense),
-    ];
-    return GridView.count(
-      crossAxisCount: 3,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 8,
-      crossAxisSpacing: 8,
-      childAspectRatio: 1.05,
-      children: items,
-    );
-  }
-}
-
-class _Features extends StatelessWidget {
-  const _Features({required this.onProducts, required this.onCash});
-  final VoidCallback onProducts;
-  final VoidCallback onCash;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget item(String label, IconData icon, {VoidCallback? onTap}) {
-      final tile = _Tile(
-        onTap: onTap,
-        child: Row(
-          children: [
-            Icon(icon, color: AppColors.darkOrange),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(label,
-                  style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.text)),
+    Widget cell(String label, int? v, {VoidCallback? onTap}) => Expanded(
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Column(
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(v == null ? '—' : formatTaka(v),
+                        style: const TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.w700)),
+                  ),
+                  Text(label,
+                      style: const TextStyle(
+                          fontSize: 12, color: AppColors.secondaryText)),
+                ],
+              ),
             ),
-          ],
-        ),
-      );
-      return onTap == null ? Soon(child: tile) : tile;
-    }
+          ),
+        );
 
-    return GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 8,
-      crossAxisSpacing: 8,
-      childAspectRatio: 2.6,
-      children: [
-        item('পণ্যের হিসাব', Icons.inventory_2_outlined, onTap: onProducts),
-        item('নগদ টাকার হিসাব', Icons.payments_outlined, onTap: onCash),
-        item('হিসাবের ক্যালকুলেটর', Icons.calculate_outlined),
-        item('তাগাদা পাঠাই', Icons.notifications_active_outlined),
-        item('জনপ্রিয় পণ্য', Icons.star_outline),
-        item('কম বিক্রি পণ্য', Icons.trending_down),
-        item('ব্যবসার পরিকল্পনা', Icons.flag_outlined),
-      ],
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          cell('আজকের বিক্রি', today?.salesPaisa,
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => const SalesListScreen()))),
+          cell('বর্তমান নগদ', cash,
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => const CashBookScreen()))),
+          cell('আজকের লাভ', profit),
+        ],
+      ),
     );
   }
 }
 
-class _DuesCards extends ConsumerWidget {
-  const _DuesCards();
-
-  Widget _card(BuildContext context, PartyKind kind, int? total, Color color) =>
-      Expanded(
-        child: _Tile(
-          onTap: () => Navigator.of(context).push(MaterialPageRoute(
-              builder: (_) => PartiesPage(initialKind: kind))),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('আমার ${kind.balanceLabel}',
-                  style: const TextStyle(
-                      fontSize: 13, color: AppColors.secondaryText)),
-              const SizedBox(height: 6),
-              Text(total == null ? '—' : formatTaka(total),
-                  style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700,
-                      color: color)),
-              const SizedBox(height: 4),
-              const Text('বিস্তারিত দেখুন ›',
-                  style: TextStyle(fontSize: 12, color: AppColors.primary)),
-            ],
-          ),
-        ),
-      );
+class _SearchRow extends StatelessWidget {
+  const _SearchRow(
+      {required this.byDue, required this.onChanged, required this.onSort});
+  final bool byDue;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onSort;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Row(
+  Widget build(BuildContext context) => Row(
         children: [
-          _card(context, PartyKind.customer,
-              ref.watch(totalOutstandingProvider(PartyKind.customer)),
-              AppColors.success),
-          const SizedBox(width: 8),
-          _card(context, PartyKind.supplier,
-              ref.watch(totalOutstandingProvider(PartyKind.supplier)),
-              AppColors.warning),
+          Expanded(
+            child: TextField(
+              onChanged: onChanged,
+              decoration: InputDecoration(
+                hintText: 'খোঁজ',
+                prefixIcon: const Icon(Icons.search),
+                filled: true,
+                fillColor: const Color(0xFFF1F1F1),
+                contentPadding: const EdgeInsets.symmetric(vertical: 0),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(28),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Material(
+            color: byDue ? AppColors.primarySoft : const Color(0xFFF1F1F1),
+            shape: const CircleBorder(),
+            child: IconButton(
+              tooltip: byDue ? 'নাম অনুযায়ী সাজান' : 'বেশি বাকি আগে',
+              icon: const Icon(Icons.swap_vert),
+              onPressed: onSort,
+            ),
+          ),
         ],
       );
 }
 
-class _SearchBar extends StatelessWidget {
-  const _SearchBar();
+class _KindTabs extends ConsumerWidget {
+  const _KindTabs({required this.kind, required this.onChanged});
+  final PartyKind kind;
+  final ValueChanged<PartyKind> onChanged;
 
   @override
-  Widget build(BuildContext context) => Soon(
-        child: _Tile(
-          child: const Row(
-            children: [
-              Icon(Icons.search, color: AppColors.secondaryText),
-              SizedBox(width: 8),
-              Text('কাস্টমার, সাপ্লায়ার বা পণ্য খুঁজুন',
-                  style: TextStyle(color: AppColors.secondaryText)),
-            ],
+  Widget build(BuildContext context, WidgetRef ref) {
+    Widget tab(PartyKind k) {
+      final n = ref.watch(partiesProvider(k)).valueOrNull?.length;
+      final active = k == kind;
+      return InkWell(
+        onTap: () => onChanged(k),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+          child: Text(
+            '${k.label} ${n == null ? '' : toBanglaDigits('$n')}',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: active ? FontWeight.w700 : FontWeight.w400,
+              color: active ? AppColors.primary : AppColors.secondaryText,
+            ),
           ),
         ),
       );
-}
+    }
 
-class _PartiesTabs extends StatefulWidget {
-  const _PartiesTabs();
-
-  @override
-  State<_PartiesTabs> createState() => _PartiesTabsState();
-}
-
-class _PartiesTabsState extends State<_PartiesTabs>
-    with SingleTickerProviderStateMixin {
-  late final _tabs = TabController(length: 2, vsync: this)
-    ..addListener(() => setState(() {}));
-
-  @override
-  void dispose() {
-    _tabs.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final kind = PartyKind.values[_tabs.index];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Row(
       children: [
-        TabBar(
-          controller: _tabs,
-          labelColor: AppColors.darkOrange,
-          unselectedLabelColor: AppColors.secondaryText,
-          indicatorColor: AppColors.primary,
-          tabs: [for (final k in PartyKind.values) Tab(text: k.label)],
-        ),
-        const SizedBox(height: 12),
-        PartyList(kind: kind, limit: 5),
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton(
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => PartiesPage(initialKind: kind))),
-            child: const Text('সব দেখুন ›'),
-          ),
-        ),
+        tab(PartyKind.customer),
+        const Text(' / ', style: TextStyle(color: AppColors.secondaryText)),
+        tab(PartyKind.supplier),
       ],
     );
   }
 }
 
-class _Activity {
-  _Activity(this.title, this.date, this.amount, this.icon, this.color, this.open);
-  final String title;
-  final DateTime date;
-  final String amount;
-  final IconData icon;
-  final Color color;
-  final Widget Function() open;
-}
+class _PartyRows extends ConsumerWidget {
+  const _PartyRows(
+      {required this.kind, required this.query, required this.byDue});
+  final PartyKind kind;
+  final String query;
+  final bool byDue;
 
-class _RecentTransactions extends ConsumerWidget {
-  const _RecentTransactions();
+  String _days(DateTime? d) {
+    if (d == null) return '';
+    final n = DateTime.now().difference(d).inDays;
+    return n <= 0 ? 'আজ' : '${toBanglaDigits('$n')} দিন';
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final items = <_Activity>[
-      for (final s in ref.watch(recentSalesProvider(5)).valueOrNull ?? [])
-        if (!s.isCancelled)
-          _Activity('বিক্রি · ${s.partyName ?? 'নগদ ক্রেতা'}', s.createdAt,
-              '+${formatTaka(s.totalPaisa)}', Icons.sell_outlined,
-              AppColors.success, () => SaleDetailScreen(saleId: s.id)),
-      for (final p in ref.watch(recentPurchasesProvider(5)).valueOrNull ?? [])
-        if (!p.isCancelled)
-          _Activity('কেনা · ${p.partyName ?? 'খোলা বাজার'}', p.createdAt,
-              '-${formatTaka(p.totalPaisa)}', Icons.shopping_cart_outlined,
-              AppColors.warning, () => PurchaseDetailScreen(purchaseId: p.id)),
-      for (final t in ref.watch(cashTxnsProvider).valueOrNull ?? [])
-        if (!t.reversed)
-          _Activity(
-              t.kind == CashTxnKind.deposit
-                  ? 'টাকা জমা'
-                  : 'খরচ · ${t.category?.label ?? ''}',
-              t.createdAt,
-              '${t.kind == CashTxnKind.deposit ? '+' : '-'}${formatTaka(t.amountPaisa)}',
-              t.kind == CashTxnKind.deposit
-                  ? Icons.savings_outlined
-                  : Icons.receipt_long_outlined,
-              t.kind == CashTxnKind.deposit
-                  ? AppColors.success
-                  : AppColors.warning,
-              () => const CashBookScreen()),
-    ]..sort((a, b) => b.date.compareTo(a.date));
-    final shown = items.take(6).toList();
+    final all = ref.watch(partiesProvider(kind)).valueOrNull ?? [];
+    final q = query.trim().toLowerCase();
+    var list = q.isEmpty
+        ? all.toList()
+        : all
+            .where((p) =>
+                p.name.toLowerCase().contains(q) ||
+                (p.phone ?? '').contains(q))
+            .toList();
+    if (byDue) list.sort((a, b) => b.balancePaisa.compareTo(a.balancePaisa));
 
+    if (list.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 32),
+        child: Center(
+          child: Text(
+            q.isEmpty
+                ? 'এখনো কোনো ${kind.label} নেই।\nনিচের বোতামে চেপে যোগ করুন।'
+                : 'কিছু পাওয়া যায়নি',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.secondaryText),
+          ),
+        ),
+      );
+    }
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (shown.isEmpty)
-          const _Tile(
-            child: Row(
-              children: [
-                Icon(Icons.history, color: AppColors.secondaryText),
-                SizedBox(width: 10),
-                Expanded(
-                  child: Text('এখনো কোনো লেনদেন নেই',
-                      style: TextStyle(color: AppColors.secondaryText)),
-                ),
-              ],
-            ),
-          )
-        else
-          for (final a in shown)
-            Card(
-              color: AppColors.card,
-              margin: const EdgeInsets.only(bottom: 8),
-              child: ListTile(
-                leading: Icon(a.icon, color: a.color),
-                title: Text(a.title),
-                subtitle: Text(formatDateTimeBn(a.date)),
-                trailing: Text(a.amount,
+        for (final p in list)
+          InkWell(
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => PartyDetailScreen(partyId: p.id))),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 28,
+                    backgroundColor:
+                        _avatarColors[p.name.length % _avatarColors.length],
+                    child: Text(
+                      p.name.trim().characters.take(2).toString().toUpperCase(),
+                      style: const TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.w500),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(p.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontSize: 17, fontWeight: FontWeight.w500)),
+                        Text(_days(p.lastActivityAt),
+                            style: const TextStyle(
+                                fontSize: 13, color: AppColors.secondaryText)),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    formatTaka(p.balancePaisa.abs()),
                     style: TextStyle(
-                        fontWeight: FontWeight.w700, color: a.color)),
-                onTap: () => Navigator.of(context)
-                    .push(MaterialPageRoute(builder: (_) => a.open())),
+                      fontSize: 16,
+                      color: p.balancePaisa == 0
+                          ? AppColors.secondaryText
+                          : p.balancePaisa < 0
+                              ? AppColors.success
+                              : AppColors.primary,
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right),
+                ],
               ),
             ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            TextButton(
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => const SalesListScreen())),
-              child: const Text('বিক্রির তালিকা ›'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => const PurchasesListScreen())),
-              child: const Text('কেনার তালিকা ›'),
-            ),
-          ],
-        ),
+          ),
       ],
     );
   }

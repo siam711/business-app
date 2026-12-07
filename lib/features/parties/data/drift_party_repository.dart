@@ -21,25 +21,27 @@ class DriftPartyRepository implements PartyRepository {
     return (t == null || t.isEmpty) ? null : t;
   }
 
-  Party _toDomain(PartyRow r, int balance) => Party(
+  Party _toDomain(PartyRow r, int balance, [DateTime? last]) => Party(
         id: r.id,
         kind: PartyKind.fromCode(r.kind),
         name: r.name,
         phone: r.phone,
         address: r.address,
         balancePaisa: balance,
+        lastActivityAt: last ?? r.createdAt,
       );
 
   @override
   Stream<List<Party>> watchAll(PartyKind kind) {
     final sum = _db.partyEntries.deltaPaisa.sum();
+    final last = _db.partyEntries.createdAt.max();
     final query = _db.select(_db.parties).join([
       leftOuterJoin(
         _db.partyEntries,
         _db.partyEntries.partyId.equalsExp(_db.parties.id),
       ),
     ])
-      ..addColumns([sum])
+      ..addColumns([sum, last])
       ..where(_db.parties.businessId.equals(_businessId) &
           _db.parties.kind.equals(kind.code) &
           _db.parties.archivedAt.isNull())
@@ -47,7 +49,7 @@ class DriftPartyRepository implements PartyRepository {
       ..orderBy([OrderingTerm.asc(_db.parties.name)]);
     return query.watch().map((rows) => [
           for (final r in rows)
-            _toDomain(r.readTable(_db.parties), r.read(sum) ?? 0),
+            _toDomain(r.readTable(_db.parties), r.read(sum) ?? 0, r.read(last)),
         ]);
   }
 

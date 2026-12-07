@@ -4,7 +4,7 @@ import '../../business/domain/business.dart';
 import '../../parties/presentation/parties_page.dart';
 import 'dashboard_page.dart';
 import 'more_page.dart';
-import 'widgets/soon.dart';
+import 'reports_page.dart';
 
 /// নিচের চার মেনু: হোম, কাস্টমার, রিপোর্ট, আরও।
 class DashboardShell extends StatefulWidget {
@@ -26,10 +26,7 @@ class _DashboardShellState extends State<DashboardShell> {
         children: [
           DashboardPage(business: widget.business),
           const PartiesPage(),
-          const ComingSoonPage(
-            title: 'রিপোর্ট',
-            note: 'দৈনিক, মাসিক ও বার্ষিক রিপোর্ট এবং PDF পরে আসছে।',
-          ),
+          const ReportsPage(),
           MorePage(business: widget.business),
         ],
       ),

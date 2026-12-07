@@ -5,6 +5,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../business/domain/business.dart';
 import '../../products/presentation/products_screen.dart';
+import '../../purchases/presentation/purchases_list_screen.dart';
+import '../../sales/presentation/sales_list_screen.dart';
 import 'widgets/soon.dart';
 
 class MorePage extends ConsumerWidget {
@@ -68,18 +70,49 @@ class MorePage extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 12),
-          const Soon(
-            child: Card(
+          for (final e in [
+            (Icons.sell_outlined, 'বিক্রির তালিকা', const SalesListScreen()),
+            (Icons.shopping_cart_outlined, 'কেনার তালিকা', const PurchasesListScreen()),
+          ]) ...[
+            Card(
               color: AppColors.card,
               margin: EdgeInsets.zero,
               child: ListTile(
-                leading: Icon(Icons.cloud_upload_outlined,
-                    color: AppColors.darkOrange),
-                title: Text('ডেটা ব্যাকআপ ও পুনরুদ্ধার'),
+                leading: Icon(e.$1, color: AppColors.darkOrange),
+                title: Text(e.$2),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context)
+                    .push(MaterialPageRoute(builder: (_) => e.$3)),
               ),
             ),
+            const SizedBox(height: 12),
+          ],
+          const Padding(
+            padding: EdgeInsets.only(bottom: 8),
+            child: Text('শীঘ্রই আসছে',
+                style: TextStyle(
+                    fontWeight: FontWeight.w700, color: AppColors.secondaryText)),
           ),
-          const SizedBox(height: 12),
+          for (final e in [
+            (Icons.calculate_outlined, 'হিসাবের ক্যালকুলেটর'),
+            (Icons.notifications_active_outlined, 'তাগাদা পাঠাই'),
+            (Icons.star_outline, 'জনপ্রিয় পণ্য'),
+            (Icons.trending_down, 'কম বিক্রি পণ্য'),
+            (Icons.flag_outlined, 'ব্যবসার পরিকল্পনা'),
+            (Icons.cloud_upload_outlined, 'ডেটা ব্যাকআপ ও পুনরুদ্ধার'),
+          ]) ...[
+            Soon(
+              child: Card(
+                color: AppColors.card,
+                margin: EdgeInsets.zero,
+                child: ListTile(
+                  leading: Icon(e.$1, color: AppColors.darkOrange),
+                  title: Text(e.$2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           Card(
             color: AppColors.card,
             margin: EdgeInsets.zero,

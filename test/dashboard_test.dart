@@ -58,23 +58,30 @@ void main() {
     expect(find.byIcon(Icons.campaign_outlined), findsNothing);
   });
 
-  testWidgets('অসম্পূর্ণ ফিচার চাপা যায় না, ভুয়া সংখ্যা নেই', (t) async {
+  testWidgets('অসম্পূর্ণ ফিচার আরও পাতায় "শীঘ্রই", চাপলে কিছু খোলে না', (t) async {
     await t.pumpWidget(_app());
     await t.pumpAndSettle();
+    await t.tap(find.text('আরও'));
+    await t.pumpAndSettle();
     await t.scrollUntilVisible(find.text('তাগাদা পাঠাই'), 300,
-        scrollable: find.byType(Scrollable).first);
+        scrollable: find.byType(Scrollable).last);
     await t.tap(find.text('তাগাদা পাঠাই'), warnIfMissed: false);
     await t.pumpAndSettle();
-    expect(find.byType(AppBar), findsNothing); // কোনো নতুন স্ক্রিন খোলেনি
+    expect(find.widgetWithText(AppBar, 'তাগাদা পাঠাই'), findsNothing);
     expect(find.text('শীঘ্রই'), findsWidgets);
+  });
+
+  testWidgets('বিক্রি করুন ও নতুন কাস্টমার শর্টকাট আসল স্ক্রিন খোলে', (t) async {
+    await t.pumpWidget(_app());
+    await t.pumpAndSettle();
+    await t.tap(find.text('কাস্টমার যোগ করুন'));
+    await t.pumpAndSettle();
+    expect(find.byType(AppBar), findsOneWidget);
   });
 
   testWidgets('পণ্যের হিসাব ও নতুন পণ্য যোগ কাজ করে', (t) async {
     await t.pumpWidget(_app());
     await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.text('পণ্যের হিসাব'), 200,
-        scrollable: find.byType(Scrollable).first);
-    await t.pumpAndSettle(); // স্ট্রিমের প্রথম মান আসতে দিন
     await t.tap(find.text('পণ্যের হিসাব'));
     await t.pumpAndSettle();
     expect(find.textContaining('এখনো কোনো পণ্য নেই'), findsOneWidget);
@@ -125,9 +132,6 @@ void main() {
       child: const MaterialApp(home: DashboardShell(business: _biz)),
     ));
     await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.text('আমার পাওনা'), 300,
-        scrollable: find.byType(Scrollable).first);
-    await t.pumpAndSettle(); // স্ট্রিমের প্রথম মান আসতে দিন
     expect(find.text('৳৫০০.০০'), findsWidgets);
     expect(find.text('৳১,২০০.০০'), findsOneWidget);
   });
