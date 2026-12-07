@@ -243,12 +243,6 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
                     child: Text(_serverError!,
                         style: const TextStyle(color: AppColors.warning)),
                   ),
-                if (problem != null && _lines.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Text(problem,
-                        style: const TextStyle(color: AppColors.warning)),
-                  ),
               ],
             ),
           ),
@@ -256,9 +250,21 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
             top: false,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              child: appPrimaryButton(
-                label: _busy ? 'অপেক্ষা করুন…' : 'বিক্রি নিশ্চিত করুন',
-                onPressed: _busy || problem != null ? null : _save,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (problem != null && _lines.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(problem,
+                          style: const TextStyle(color: AppColors.warning)),
+                    ),
+                  appPrimaryButton(
+                    label: _busy ? 'অপেক্ষা করুন…' : 'বিক্রি নিশ্চিত করুন',
+                    onPressed: _busy || problem != null ? null : _save,
+                  ),
+                ],
               ),
             ),
           ),
