@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_format.dart';
 import '../application/announcement_providers.dart';
+import '../domain/announcement.dart';
 
 /// অ্যাপের নিজস্ব নোটিশের তালিকা। খুললে সবগুলো "দেখা হয়েছে" ধরা হয়।
 class NotificationsScreen extends ConsumerStatefulWidget {
@@ -21,22 +22,26 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   void initState() {
     super.initState();
     _seenBefore = ref.read(noticeSeenProvider);
+    // তালিকা আগে থেকেই লোড থাকলে listen কাজ করে না, তাই এখানেও চিহ্নিত করি।
+    WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _markSeen(ref.read(announcementsProvider).valueOrNull));
+  }
+
+  void _markSeen(List<Announcement>? list) {
+    if (list == null || list.isEmpty) return;
+    final newest = list
+        .map((a) => a.createdAt)
+        .whereType<DateTime>()
+        .fold<DateTime?>(null, (m, d) => m == null || d.isAfter(m) ? d : m);
+    if (newest != null) {
+      ref.read(noticeSeenProvider.notifier).markSeen(newest);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(announcementsProvider);
-    ref.listen(announcementsProvider, (_, next) {
-      final list = next.valueOrNull;
-      if (list == null || list.isEmpty) return;
-      final newest = list
-          .map((a) => a.createdAt)
-          .whereType<DateTime>()
-          .fold<DateTime?>(null, (m, d) => m == null || d.isAfter(m) ? d : m);
-      if (newest != null) {
-        ref.read(noticeSeenProvider.notifier).markSeen(newest);
-      }
-    });
+    ref.listen(announcementsProvider, (_, next) => _markSeen(next.valueOrNull));
     return Scaffold(
       appBar: AppBar(title: const Text('নোটিফিকেশন')),
       body: async.when(
