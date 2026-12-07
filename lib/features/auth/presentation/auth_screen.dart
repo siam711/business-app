@@ -90,16 +90,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 children: [
                   Row(
                     children: [
-                      Container(
-                        width: 48,
-                        height: 48,
-                        decoration: const BoxDecoration(
-                          color: AppColors.primary,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.storefront,
-                            color: Colors.white, size: 26),
-                      ),
+                      Image.asset('assets/images/logo.png',
+                          width: 52, height: 52),
                       const SizedBox(width: 12),
                       const Text(
                         'Khatazo',
