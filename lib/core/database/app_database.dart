@@ -62,6 +62,14 @@ class AppDatabase extends _$AppDatabase {
         },
       );
 
+  Future<String?> getMeta(String key) async =>
+      (await (select(appMeta)..where((t) => t.key.equals(key)))
+              .getSingleOrNull())
+          ?.value;
+
+  Future<void> setMeta(String key, String value) => into(appMeta)
+      .insertOnConflictUpdate(AppMetaCompanion.insert(key: key, value: value));
+
   /// অ্যাপ কতবার খোলা হয়েছে তা এক বাড়িয়ে ফেরত দেয়।
   Future<int> recordLaunch() => transaction(() async {
         final row = await (select(appMeta)

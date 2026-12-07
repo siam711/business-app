@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/money/money_format.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../announcements/application/announcement_providers.dart';
+import '../../announcements/presentation/notifications_screen.dart';
+import '../../support/presentation/support_screen.dart';
 import '../../business/domain/business.dart';
 import '../../cash/application/cash_providers.dart';
 import '../../cash/domain/cash_txn.dart';
@@ -83,16 +85,35 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   Widget build(BuildContext context) {
     final notice = ref.watch(latestAnnouncementProvider).valueOrNull;
     return Scaffold(
-      backgroundColor: AppColors.primary,
+      backgroundColor: Colors.white,
       body: Column(
         children: [
           SafeArea(
             bottom: false,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: _BusinessPill(business: widget.business),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: _BusinessPill(business: widget.business),
+                    ),
+                  ),
+                  _HeaderIcon(
+                    icon: Icons.notifications_none,
+                    tooltip: 'নোটিফিকেশন',
+                    badge: ref.watch(unreadNoticeCountProvider),
+                    onTap: () => _push(const NotificationsScreen()),
+                  ),
+                  const SizedBox(width: 8),
+                  _HeaderIcon(
+                    icon: Icons.support_agent,
+                    tooltip: 'সাপোর্ট',
+                    onTap: () => _push(const SupportScreen()),
+                  ),
+                ],
               ),
             ),
           ),
@@ -101,7 +122,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
               onTap: _showNotice,
               child: Container(
                 width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 26),
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
                 color: AppColors.primarySoft,
                 child: Row(
                   children: [
@@ -120,8 +141,8 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
               ),
             ),
           Expanded(
-            child: Transform.translate(
-              offset: Offset(0, notice != null ? -16 : 0),
+            child: ColoredBox(
+              color: notice != null ? AppColors.primarySoft : AppColors.primary,
               child: Container(
                 decoration: const BoxDecoration(
                   color: Colors.white,
@@ -199,6 +220,56 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       ),
     );
   }
+}
+
+class _HeaderIcon extends StatelessWidget {
+  const _HeaderIcon(
+      {required this.icon,
+      required this.tooltip,
+      required this.onTap,
+      this.badge = 0});
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+  final int badge;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: tooltip,
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Icon(icon, color: Colors.white, size: 28),
+                if (badge > 0)
+                  Positioned(
+                    right: 4,
+                    top: 4,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 5),
+                      constraints: const BoxConstraints(minWidth: 18),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: Text(toBanglaDigits('$badge'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primary)),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
 }
 
 class _BusinessPill extends StatelessWidget {
@@ -294,9 +365,9 @@ class _Shortcuts extends StatelessWidget {
       crossAxisCount: 4,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 12,
+      mainAxisSpacing: 8,
       crossAxisSpacing: 4,
-      childAspectRatio: 0.9,
+      childAspectRatio: 0.95,
       children: [
         item('বিক্রি করুন', Icons.sell_outlined, onSell),
         item('পণ্য কিনুন', Icons.shopping_cart_outlined, onBuy),

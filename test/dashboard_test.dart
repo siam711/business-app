@@ -14,6 +14,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:business_app/features/support/application/support_providers.dart';
+import 'fakes/fake_notices_support.dart';
 import 'fakes/fake_party_repository.dart';
 import 'fakes/fake_sales_cash.dart';
 import 'fakes/fakes.dart';
@@ -26,11 +28,20 @@ const _biz = Business(
   type: BusinessType.grocery,
 );
 
-Widget _app({Announcement? notice}) => ProviderScope(
+extension on Announcement {
+  Announcement withDate(DateTime d) =>
+      Announcement(id: id, title: title, body: body, createdAt: d);
+}
+
+Widget _app({Announcement? notice, FakeSupportRepository? support}) => ProviderScope(
       overrides: [
         authRepositoryProvider
             .overrideWithValue(FakeAuthRepository(userId: 'u1')),
         latestAnnouncementProvider.overrideWith((ref) async => notice),
+        announcementRepositoryProvider.overrideWithValue(FakeAnnouncementRepository(
+            notice == null ? [] : [notice.withDate(DateTime(2026, 12, 7))])),
+        noticeSeenStoreProvider.overrideWithValue(FakeNoticeSeenStore()),
+        supportRepositoryProvider.overrideWithValue(support ?? FakeSupportRepository()),
         productRepositoryProvider.overrideWithValue(FakeProductRepository()),
         partyRepositoryProvider.overrideWithValue(FakePartyRepository()),
         salesRepositoryProvider.overrideWithValue(FakeSalesRepository()),
@@ -105,6 +116,9 @@ void main() {
       overrides: [
         authRepositoryProvider.overrideWithValue(auth),
         latestAnnouncementProvider.overrideWith((ref) async => null),
+        announcementRepositoryProvider.overrideWithValue(FakeAnnouncementRepository([])),
+        noticeSeenStoreProvider.overrideWithValue(FakeNoticeSeenStore()),
+        supportRepositoryProvider.overrideWithValue(FakeSupportRepository()),
         partyRepositoryProvider.overrideWithValue(FakePartyRepository()),
         salesRepositoryProvider.overrideWithValue(FakeSalesRepository()),
         cashRepositoryProvider.overrideWithValue(FakeCashRepository()),
@@ -139,6 +153,9 @@ void main() {
         authRepositoryProvider
             .overrideWithValue(FakeAuthRepository(userId: 'u1')),
         latestAnnouncementProvider.overrideWith((ref) async => null),
+        announcementRepositoryProvider.overrideWithValue(FakeAnnouncementRepository([])),
+        noticeSeenStoreProvider.overrideWithValue(FakeNoticeSeenStore()),
+        supportRepositoryProvider.overrideWithValue(FakeSupportRepository()),
         partyRepositoryProvider.overrideWithValue(parties),
         salesRepositoryProvider.overrideWithValue(FakeSalesRepository()),
         cashRepositoryProvider.overrideWithValue(FakeCashRepository()),
@@ -158,6 +175,9 @@ void main() {
         authRepositoryProvider
             .overrideWithValue(FakeAuthRepository(userId: 'u1')),
         latestAnnouncementProvider.overrideWith((ref) async => null),
+        announcementRepositoryProvider.overrideWithValue(FakeAnnouncementRepository([])),
+        noticeSeenStoreProvider.overrideWithValue(FakeNoticeSeenStore()),
+        supportRepositoryProvider.overrideWithValue(FakeSupportRepository()),
         partyRepositoryProvider.overrideWithValue(FakePartyRepository()),
         salesRepositoryProvider.overrideWithValue(FakeSalesRepository(
             today: const SalesToday(
@@ -172,5 +192,54 @@ void main() {
     expect(find.text('৳৫,০০০.০০'), findsOneWidget); // বিক্রি
     expect(find.text('৳১,২৩০.০০'), findsOneWidget); // নগদ, বিক্রির থেকে আলাদা
     expect(find.text('৳৬০০.০০'), findsOneWidget); // লাভ = ৭০০ − খরচ ১০০
+  });
+
+  testWidgets('নোটিফিকেশন আইকনে না-পড়া সংখ্যা, খুললে তালিকা ও সংখ্যা শূন্য', (t) async {
+    _tall(t);
+    await t.pumpWidget(_app(
+        notice: const Announcement(id: '1', title: 'নতুন নোটিশ', body: 'বিবরণ')));
+    await t.pumpAndSettle();
+    expect(find.text('১'), findsOneWidget); // ব্যাজ
+    await t.tap(find.byIcon(Icons.notifications_none));
+    await t.pumpAndSettle();
+    expect(find.text('নোটিফিকেশন'), findsWidgets);
+    expect(find.text('নতুন নোটিশ'), findsWidgets);
+    await t.pageBack();
+    await t.pumpAndSettle();
+    expect(find.text('১'), findsNothing); // দেখা হয়ে গেছে
+  });
+
+  testWidgets('সাপোর্ট আইকন: বার্তা পাঠানো ও উত্তর দেখা যায়', (t) async {
+    _tall(t);
+    final support = FakeSupportRepository();
+    await t.pumpWidget(_app(support: support));
+    await t.pumpAndSettle();
+    await t.tap(find.byIcon(Icons.support_agent));
+    await t.pumpAndSettle();
+    await t.tap(find.text('পাঠান'));
+    await t.pumpAndSettle();
+    expect(find.text('আপনার সমস্যা বা প্রশ্ন লিখুন'), findsOneWidget);
+    expect(support.sent, isEmpty);
+    await t.enterText(find.byType(TextField), 'অ্যাপে সাহায্য চাই');
+    await t.pump();
+    await t.tap(find.text('পাঠান'));
+    await t.pumpAndSettle();
+    expect(support.sent, ['অ্যাপে সাহায্য চাই']);
+    expect(find.text('ধন্যবাদ, দেখছি'), findsOneWidget);
+  });
+
+  testWidgets('সাপোর্টে পাঠাতে ব্যর্থ হলে ভুয়া সফলতা দেখায় না', (t) async {
+    _tall(t);
+    final support = FakeSupportRepository()..fail = true;
+    await t.pumpWidget(_app(support: support));
+    await t.pumpAndSettle();
+    await t.tap(find.byIcon(Icons.support_agent));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), 'সমস্যা');
+    await t.pump();
+    await t.tap(find.text('পাঠান'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('পাঠানো যায়নি'), findsOneWidget);
+    expect(find.text('বার্তা পাঠানো হয়েছে'), findsNothing);
   });
 }

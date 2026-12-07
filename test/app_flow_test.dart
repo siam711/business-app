@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fakes/fake_notices_support.dart';
 import 'fakes/fake_party_repository.dart';
 import 'fakes/fake_sales_cash.dart';
 import 'fakes/fakes.dart';
@@ -26,6 +27,8 @@ Widget _app(FakeAuthRepository auth, FakeBusinessRepository biz,
         profileRepositoryProvider
             .overrideWithValue(profile ?? FakeProfileRepository()),
         latestAnnouncementProvider.overrideWith((ref) async => null),
+        announcementRepositoryProvider.overrideWithValue(FakeAnnouncementRepository([])),
+        noticeSeenStoreProvider.overrideWithValue(FakeNoticeSeenStore()),
         partyRepositoryProvider.overrideWithValue(FakePartyRepository()),
         salesRepositoryProvider.overrideWithValue(FakeSalesRepository()),
         cashRepositoryProvider.overrideWithValue(FakeCashRepository()),
