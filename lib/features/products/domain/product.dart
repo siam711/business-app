@@ -42,7 +42,9 @@ enum StockMovementKind {
   opening('opening', 'শুরুর স্টক'),
   adjustment('adjustment', 'স্টক সমন্বয়'),
   sale('sale', 'বিক্রি'),
-  saleCancel('sale_cancel', 'বিক্রি বাতিল');
+  saleCancel('sale_cancel', 'বিক্রি বাতিল'),
+  purchase('purchase', 'কেনা'),
+  purchaseCancel('purchase_cancel', 'কেনা বাতিল');
 
   const StockMovementKind(this.code, this.label);
   final String code;

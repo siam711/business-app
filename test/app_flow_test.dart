@@ -5,6 +5,7 @@ import 'package:business_app/features/business/application/business_providers.da
 import 'package:business_app/features/business/domain/business.dart';
 import 'package:business_app/features/cash/application/cash_providers.dart';
 import 'package:business_app/features/parties/application/party_providers.dart';
+import 'package:business_app/features/purchases/application/purchases_providers.dart';
 import 'package:business_app/features/sales/application/sales_providers.dart';
 import 'package:business_app/features/profile/application/profile_providers.dart';
 import 'package:business_app/features/profile/domain/profile.dart';
@@ -28,6 +29,7 @@ Widget _app(FakeAuthRepository auth, FakeBusinessRepository biz,
         partyRepositoryProvider.overrideWithValue(FakePartyRepository()),
         salesRepositoryProvider.overrideWithValue(FakeSalesRepository()),
         cashRepositoryProvider.overrideWithValue(FakeCashRepository()),
+        purchasesRepositoryProvider.overrideWithValue(FakePurchasesRepository()),
       ],
       child: const BusinessApp(),
     );

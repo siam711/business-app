@@ -4,6 +4,7 @@ import '../../../core/database/database_providers.dart';
 import '../../business/application/business_providers.dart';
 import '../data/drift_cash_repository.dart';
 import '../domain/cash_repository.dart';
+import '../domain/cash_txn.dart';
 
 final cashRepositoryProvider = Provider<CashRepository>((ref) {
   final business = ref.watch(myBusinessProvider).valueOrNull;
@@ -13,4 +14,12 @@ final cashRepositoryProvider = Provider<CashRepository>((ref) {
 
 final cashBalanceProvider = StreamProvider.autoDispose<int>(
   (ref) => ref.watch(cashRepositoryProvider).watchBalance(),
+);
+
+final cashTxnsProvider = StreamProvider.autoDispose<List<CashTxn>>(
+  (ref) => ref.watch(cashRepositoryProvider).watchTransactions(),
+);
+
+final todayExpensesProvider = StreamProvider.autoDispose<int>(
+  (ref) => ref.watch(cashRepositoryProvider).watchTodayExpenses(),
 );

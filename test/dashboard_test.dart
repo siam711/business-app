@@ -5,6 +5,7 @@ import 'package:business_app/features/business/domain/business.dart';
 import 'package:business_app/features/dashboard/presentation/dashboard_shell.dart';
 import 'package:business_app/features/cash/application/cash_providers.dart';
 import 'package:business_app/features/parties/application/party_providers.dart';
+import 'package:business_app/features/purchases/application/purchases_providers.dart';
 import 'package:business_app/features/sales/application/sales_providers.dart';
 import 'package:business_app/features/parties/domain/party.dart';
 import 'package:business_app/features/sales/domain/sale.dart';
@@ -34,6 +35,7 @@ Widget _app({Announcement? notice}) => ProviderScope(
         partyRepositoryProvider.overrideWithValue(FakePartyRepository()),
         salesRepositoryProvider.overrideWithValue(FakeSalesRepository()),
         cashRepositoryProvider.overrideWithValue(FakeCashRepository()),
+        purchasesRepositoryProvider.overrideWithValue(FakePurchasesRepository()),
       ],
       child: const MaterialApp(home: DashboardShell(business: _biz)),
     );
@@ -85,6 +87,7 @@ void main() {
         partyRepositoryProvider.overrideWithValue(FakePartyRepository()),
         salesRepositoryProvider.overrideWithValue(FakeSalesRepository()),
         cashRepositoryProvider.overrideWithValue(FakeCashRepository()),
+        purchasesRepositoryProvider.overrideWithValue(FakePurchasesRepository()),
       ],
       child: const MaterialApp(home: DashboardShell(business: _biz)),
     ));
@@ -115,6 +118,7 @@ void main() {
         partyRepositoryProvider.overrideWithValue(parties),
         salesRepositoryProvider.overrideWithValue(FakeSalesRepository()),
         cashRepositoryProvider.overrideWithValue(FakeCashRepository()),
+        purchasesRepositoryProvider.overrideWithValue(FakePurchasesRepository()),
       ],
       child: const MaterialApp(home: DashboardShell(business: _biz)),
     ));
@@ -137,13 +141,14 @@ void main() {
             today: const SalesToday(
                 salesPaisa: 500000, profitPaisa: 70000, count: 3))),
         cashRepositoryProvider
-            .overrideWithValue(FakeCashRepository(123000)),
+            .overrideWithValue(FakeCashRepository(123000, 10000)),
+        purchasesRepositoryProvider.overrideWithValue(FakePurchasesRepository()),
       ],
       child: const MaterialApp(home: DashboardShell(business: _biz)),
     ));
     await t.pumpAndSettle();
     expect(find.text('৳৫,০০০.০০'), findsOneWidget); // বিক্রি
     expect(find.text('৳১,২৩০.০০'), findsOneWidget); // নগদ, বিক্রির থেকে আলাদা
-    expect(find.text('৳৭০০.০০'), findsOneWidget); // লাভ
+    expect(find.text('৳৬০০.০০'), findsOneWidget); // লাভ = ৭০০ − খরচ ১০০
   });
 }

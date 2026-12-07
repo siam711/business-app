@@ -2,16 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/date_format.dart';
 import '../../announcements/application/announcement_providers.dart';
 import '../../business/domain/business.dart';
 import '../../../core/money/money_format.dart';
 import '../../cash/application/cash_providers.dart';
+import '../../cash/domain/cash_txn.dart';
+import '../../cash/presentation/cash_book_screen.dart';
+import '../../cash/presentation/cash_txn_form_screen.dart';
 import '../../parties/application/party_providers.dart';
 import '../../parties/domain/party.dart';
 import '../../parties/presentation/parties_page.dart';
 import '../../parties/presentation/party_form_screen.dart';
 import '../../products/presentation/product_form_screen.dart';
+import '../../purchases/application/purchases_providers.dart';
+import '../../purchases/presentation/purchase_detail_screen.dart';
+import '../../purchases/presentation/purchase_screen.dart';
+import '../../purchases/presentation/purchases_list_screen.dart';
 import '../../sales/application/sales_providers.dart';
+import '../../sales/presentation/sale_detail_screen.dart';
 import '../../sales/presentation/sale_screen.dart';
 import '../../sales/presentation/sales_list_screen.dart';
 import '../../products/presentation/products_screen.dart';
@@ -91,12 +100,18 @@ class DashboardPage extends ConsumerWidget {
                           onAddProduct: () =>
                               _push(context, const ProductFormScreen()),
                           onSell: () => _push(context, const SaleScreen()),
+                          onBuy: () => _push(context, const PurchaseScreen()),
+                          onDeposit: () => _push(context,
+                              const CashTxnFormScreen(kind: CashTxnKind.deposit)),
+                          onExpense: () => _push(context,
+                              const CashTxnFormScreen(kind: CashTxnKind.expense)),
                           onAddCustomer: () => _push(context,
                               const PartyFormScreen(kind: PartyKind.customer)),
                         ),
                         const SizedBox(height: 20),
                         const _SectionTitle('আমার ব্যবসা'),
                         _Features(
+                          onCash: () => _push(context, const CashBookScreen()),
                           onProducts: () =>
                               _push(context, const ProductsScreen()),
                         ),
@@ -312,15 +327,21 @@ class _SummaryRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final today = ref.watch(salesTodayProvider).valueOrNull;
     final cash = ref.watch(cashBalanceProvider).valueOrNull;
+    final expenses = ref.watch(todayExpensesProvider).valueOrNull;
+    // আজকের লাভ = বিক্রি থেকে লাভ − আজকের খরচ
+    final profit =
+        today == null || expenses == null ? null : today.profitPaisa - expenses;
     return Row(
       children: [
         _cell('আজকের বিক্রি', Icons.shopping_bag_outlined, today?.salesPaisa,
             onTap: () => Navigator.of(context).push(MaterialPageRoute(
                 builder: (_) => const SalesListScreen()))),
         const SizedBox(width: 8),
-        _cell('বর্তমান নগদ', Icons.account_balance_wallet_outlined, cash),
+        _cell('বর্তমান নগদ', Icons.account_balance_wallet_outlined, cash,
+            onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const CashBookScreen()))),
         const SizedBox(width: 8),
-        _cell('আজকের লাভ', Icons.trending_up, today?.profitPaisa),
+        _cell('আজকের লাভ', Icons.trending_up, profit),
       ],
     );
   }
@@ -328,11 +349,17 @@ class _SummaryRow extends ConsumerWidget {
 
 class _QuickActions extends StatelessWidget {
   const _QuickActions({
+    required this.onBuy,
+    required this.onDeposit,
+    required this.onExpense,
     required this.onAddProduct,
     required this.onAddCustomer,
     required this.onSell,
   });
   final VoidCallback onSell;
+  final VoidCallback onBuy;
+  final VoidCallback onDeposit;
+  final VoidCallback onExpense;
   final VoidCallback onAddProduct;
   final VoidCallback onAddCustomer;
 
@@ -358,12 +385,13 @@ class _QuickActions extends StatelessWidget {
 
     final items = [
       item('বিক্রি করুন', Icons.sell_outlined, onTap: onSell),
-      item('পণ্য কিনুন', Icons.shopping_cart_outlined),
+      item('পণ্য কিনুন', Icons.shopping_cart_outlined, onTap: onBuy),
       item('কাস্টমার যোগ করুন', Icons.person_add_alt_outlined,
           onTap: onAddCustomer),
       item('নতুন পণ্য যোগ করুন', Icons.add_box_outlined, onTap: onAddProduct),
-      item('টাকা জমা', Icons.savings_outlined),
-      item('খরচ যোগ করুন', Icons.receipt_long_outlined),
+      item('টাকা জমা', Icons.savings_outlined, onTap: onDeposit),
+      item('খরচ যোগ করুন', Icons.receipt_long_outlined,
+          onTap: onExpense),
     ];
     return GridView.count(
       crossAxisCount: 3,
@@ -378,8 +406,9 @@ class _QuickActions extends StatelessWidget {
 }
 
 class _Features extends StatelessWidget {
-  const _Features({required this.onProducts});
+  const _Features({required this.onProducts, required this.onCash});
   final VoidCallback onProducts;
+  final VoidCallback onCash;
 
   @override
   Widget build(BuildContext context) {
@@ -412,7 +441,7 @@ class _Features extends StatelessWidget {
       childAspectRatio: 2.6,
       children: [
         item('পণ্যের হিসাব', Icons.inventory_2_outlined, onTap: onProducts),
-        item('নগদ টাকার হিসাব', Icons.payments_outlined),
+        item('নগদ টাকার হিসাব', Icons.payments_outlined, onTap: onCash),
         item('হিসাবের ক্যালকুলেটর', Icons.calculate_outlined),
         item('তাগাদা পাঠাই', Icons.notifications_active_outlined),
         item('জনপ্রিয় পণ্য', Icons.star_outline),
@@ -529,52 +558,96 @@ class _PartiesTabsState extends State<_PartiesTabs>
   }
 }
 
+class _Activity {
+  _Activity(this.title, this.date, this.amount, this.icon, this.color, this.open);
+  final String title;
+  final DateTime date;
+  final String amount;
+  final IconData icon;
+  final Color color;
+  final Widget Function() open;
+}
+
 class _RecentTransactions extends ConsumerWidget {
   const _RecentTransactions();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final sales = ref.watch(recentSalesProvider(5)).valueOrNull ?? [];
+    final items = <_Activity>[
+      for (final s in ref.watch(recentSalesProvider(5)).valueOrNull ?? [])
+        if (!s.isCancelled)
+          _Activity('বিক্রি · ${s.partyName ?? 'নগদ ক্রেতা'}', s.createdAt,
+              '+${formatTaka(s.totalPaisa)}', Icons.sell_outlined,
+              AppColors.success, () => SaleDetailScreen(saleId: s.id)),
+      for (final p in ref.watch(recentPurchasesProvider(5)).valueOrNull ?? [])
+        if (!p.isCancelled)
+          _Activity('কেনা · ${p.partyName ?? 'খোলা বাজার'}', p.createdAt,
+              '-${formatTaka(p.totalPaisa)}', Icons.shopping_cart_outlined,
+              AppColors.warning, () => PurchaseDetailScreen(purchaseId: p.id)),
+      for (final t in ref.watch(cashTxnsProvider).valueOrNull ?? [])
+        if (!t.reversed)
+          _Activity(
+              t.kind == CashTxnKind.deposit
+                  ? 'টাকা জমা'
+                  : 'খরচ · ${t.category?.label ?? ''}',
+              t.createdAt,
+              '${t.kind == CashTxnKind.deposit ? '+' : '-'}${formatTaka(t.amountPaisa)}',
+              t.kind == CashTxnKind.deposit
+                  ? Icons.savings_outlined
+                  : Icons.receipt_long_outlined,
+              t.kind == CashTxnKind.deposit
+                  ? AppColors.success
+                  : AppColors.warning,
+              () => const CashBookScreen()),
+    ]..sort((a, b) => b.date.compareTo(a.date));
+    final shown = items.take(6).toList();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (sales.isEmpty)
+        if (shown.isEmpty)
           const _Tile(
             child: Row(
               children: [
                 Icon(Icons.history, color: AppColors.secondaryText),
                 SizedBox(width: 10),
                 Expanded(
-                  child: Text('এখনো কোনো বিক্রি নেই',
+                  child: Text('এখনো কোনো লেনদেন নেই',
                       style: TextStyle(color: AppColors.secondaryText)),
                 ),
               ],
             ),
           )
-        else ...[
-          for (final s in sales) SaleTile(sale: s),
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
+        else
+          for (final a in shown)
+            Card(
+              color: AppColors.card,
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                leading: Icon(a.icon, color: a.color),
+                title: Text(a.title),
+                subtitle: Text(formatDateTimeBn(a.date)),
+                trailing: Text(a.amount,
+                    style: TextStyle(
+                        fontWeight: FontWeight.w700, color: a.color)),
+                onTap: () => Navigator.of(context)
+                    .push(MaterialPageRoute(builder: (_) => a.open())),
+              ),
+            ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            TextButton(
               onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => const SalesListScreen())),
-              child: const Text('সব দেখুন ›'),
+              child: const Text('বিক্রির তালিকা ›'),
             ),
-          ),
-        ],
-        const Padding(
-          padding: EdgeInsets.only(top: 4),
-          child: Row(
-            children: [
-              SoonBadge(),
-              SizedBox(width: 8),
-              Expanded(
-                child: Text('কেনা, টাকা জমা ও খরচ এখানে যোগ হবে',
-                    style: TextStyle(
-                        fontSize: 12, color: AppColors.secondaryText)),
-              ),
-            ],
-          ),
+            TextButton(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => const PurchasesListScreen())),
+              child: const Text('কেনার তালিকা ›'),
+            ),
+          ],
         ),
       ],
     );

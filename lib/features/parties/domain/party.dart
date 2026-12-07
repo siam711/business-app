@@ -18,7 +18,9 @@ enum PartyEntryKind {
   payment('payment', 'টাকা লেনদেন'),
   adjustment('adjustment', 'সমন্বয়'),
   sale('sale', 'বাকিতে বিক্রি'),
-  saleCancel('sale_cancel', 'বিক্রি বাতিল');
+  saleCancel('sale_cancel', 'বিক্রি বাতিল'),
+  purchase('purchase', 'বাকিতে কেনা'),
+  purchaseCancel('purchase_cancel', 'কেনা বাতিল');
 
   const PartyEntryKind(this.code, this.label);
   final String code;
