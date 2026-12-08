@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../auth/application/auth_providers.dart';
@@ -26,3 +29,15 @@ final adminSupportProvider = FutureProvider.autoDispose<List<AdminSupportItem>>(
     (ref) => ref.watch(adminRepositoryProvider).supportList());
 final adminNoticesProvider = FutureProvider.autoDispose<List<AdminNotice>>(
     (ref) => ref.watch(adminRepositoryProvider).notices());
+
+final adminBannersProvider = FutureProvider.autoDispose<List<AdminBanner>>(
+    (ref) => ref.watch(adminRepositoryProvider).banners());
+
+/// গ্যালারি থেকে ছবি বাছে (পরীক্ষায় নকল দেওয়া যায়)। বাছা না হলে null।
+typedef ImagePick = Future<Uint8List?> Function();
+
+final bannerImagePickerProvider = Provider<ImagePick>((ref) => () async {
+      final f = await ImagePicker().pickImage(
+          source: ImageSource.gallery, maxWidth: 1600, imageQuality: 85);
+      return f?.readAsBytes();
+    });

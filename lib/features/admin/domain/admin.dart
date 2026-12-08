@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 class AdminOverview {
   const AdminOverview({
     required this.users,
@@ -63,6 +65,21 @@ class AdminNotice {
   final DateTime createdAt;
 }
 
+class AdminBanner {
+  const AdminBanner({
+    required this.id,
+    required this.imageUrl,
+    required this.title,
+    required this.linkUrl,
+    required this.active,
+  });
+  final String id;
+  final String imageUrl;
+  final String? title;
+  final String? linkUrl;
+  final bool active;
+}
+
 abstract interface class AdminRepository {
   Future<bool> isAdmin();
   Future<AdminOverview> overview();
@@ -72,4 +89,9 @@ abstract interface class AdminRepository {
   Future<List<AdminNotice>> notices();
   Future<void> addNotice(String title, String? body);
   Future<void> setNoticeActive(String id, bool active);
+  Future<List<AdminBanner>> banners();
+  Future<void> addBanner(Uint8List bytes, {String? title, String? link});
+  Future<void> setBannerActive(String id, bool active);
+  Future<void> deleteBanner(String id);
+  Future<void> moveBanner(String id, {required bool up});
 }

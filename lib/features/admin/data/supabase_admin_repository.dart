@@ -1,3 +1,6 @@
+import 'dart:math';
+import 'dart:typed_data';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/admin.dart';
@@ -83,4 +86,64 @@ class SupabaseAdminRepository implements AdminRepository {
   Future<void> setNoticeActive(String id, bool active) => _c.rpc(
       'admin_set_announcement_active',
       params: {'p_id': id, 'p_active': active});
+
+  @override
+  Future<List<AdminBanner>> banners() async {
+    final rows = await _c.rpc('admin_banners') as List;
+    return [
+      for (final r in rows)
+        AdminBanner(
+          id: r['id'] as String,
+          imageUrl:
+              _c.storage.from('banners').getPublicUrl(r['image_path'] as String),
+          title: r['title'] as String?,
+          linkUrl: r['link_url'] as String?,
+          active: r['active'] as bool,
+        ),
+    ];
+  }
+
+  static (String, String) _typeOf(Uint8List b) {
+    if (b.length > 8 && b[0] == 0x89 && b[1] == 0x50) return ('png', 'image/png');
+    if (b.length > 12 && b[8] == 0x57 && b[9] == 0x45) return ('webp', 'image/webp');
+    return ('jpg', 'image/jpeg');
+  }
+
+  @override
+  Future<void> addBanner(Uint8List bytes, {String? title, String? link}) async {
+    final (ext, mime) = _typeOf(bytes);
+    final name =
+        '${DateTime.now().microsecondsSinceEpoch}${Random().nextInt(9999)}.$ext';
+    await _c.storage
+        .from('banners')
+        .uploadBinary(name, bytes, fileOptions: FileOptions(contentType: mime));
+    try {
+      await _c.rpc('admin_add_banner',
+          params: {'p_path': name, 'p_title': title, 'p_link': link});
+    } catch (e) {
+      // তালিকায় ঢোকেনি, তাই ছবিটা ফেলে না রেখে মুছি
+      try {
+        await _c.storage.from('banners').remove([name]);
+      } catch (_) {}
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> setBannerActive(String id, bool active) =>
+      _c.rpc('admin_set_banner_active', params: {'p_id': id, 'p_active': active});
+
+  @override
+  Future<void> deleteBanner(String id) async {
+    final path = await _c.rpc('admin_delete_banner', params: {'p_id': id});
+    if (path is String && path.isNotEmpty) {
+      try {
+        await _c.storage.from('banners').remove([path]);
+      } catch (_) {}
+    }
+  }
+
+  @override
+  Future<void> moveBanner(String id, {required bool up}) =>
+      _c.rpc('admin_move_banner', params: {'p_id': id, 'p_up': up});
 }

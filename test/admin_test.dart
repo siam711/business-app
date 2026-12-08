@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:business_app/features/admin/application/admin_providers.dart';
 import 'package:business_app/features/admin/domain/admin.dart';
 import 'package:business_app/features/admin/presentation/admin_screen.dart';
@@ -70,7 +72,39 @@ class FakeAdmin implements AdminRepository {
       added.add((title, body));
   @override
   Future<void> setNoticeActive(String id, bool a) async => active[id] = a;
+
+  var bannerList = [
+    const AdminBanner(
+        id: 'b1', imageUrl: 'https://x.test/a.jpg', title: 'বিকাশ', linkUrl: 'https://bkash.test', active: true),
+    const AdminBanner(
+        id: 'b2', imageUrl: 'https://x.test/b.jpg', title: null, linkUrl: null, active: true),
+  ];
+  final addedBanners = <(int, String?, String?)>[];
+  final bannerActive = <String, bool>{};
+  final deletedBanners = <String>[];
+  final moves = <(String, bool)>[];
+  @override
+  Future<List<AdminBanner>> banners() async => bannerList;
+  @override
+  Future<void> addBanner(Uint8List bytes, {String? title, String? link}) async =>
+      addedBanners.add((bytes.length, title, link));
+  @override
+  Future<void> setBannerActive(String id, bool a) async => bannerActive[id] = a;
+  @override
+  Future<void> deleteBanner(String id) async => deletedBanners.add(id);
+  @override
+  Future<void> moveBanner(String id, {required bool up}) async =>
+      moves.add((id, up));
 }
+
+// ১x১ ছোট বৈধ PNG ছবি
+const _png = [
+  0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+  0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4,
+  0x89, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0xF8, 0xFF, 0xFF, 0x3F,
+  0x00, 0x05, 0xFE, 0x02, 0xFE, 0xA7, 0x35, 0x81, 0x84, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E,
+  0x44, 0xAE, 0x42, 0x60, 0x82,
+];
 
 void main() {
   Future<FakeAdmin> pump(WidgetTester t) async {
@@ -79,7 +113,10 @@ void main() {
     addTearDown(t.view.reset);
     final fake = FakeAdmin();
     await t.pumpWidget(ProviderScope(
-      overrides: [adminRepositoryProvider.overrideWithValue(fake)],
+      overrides: [
+        adminRepositoryProvider.overrideWithValue(fake),
+        bannerImagePickerProvider.overrideWithValue(() async => Uint8List.fromList(_png)),
+      ],
       child: const MaterialApp(home: AdminScreen()),
     ));
     await t.pumpAndSettle();
@@ -143,6 +180,54 @@ void main() {
     await t.tap(find.text('উত্তর পাঠান'));
     await t.pumpAndSettle();
     expect(fake.replies['s1'], 'পাসওয়ার্ড রিসেট করুন');
+  });
+
+  testWidgets('ব্যানার ট্যাব: তালিকা, সুইচ, ওঠা-নামা, মোছা (নিশ্চিত করে)', (t) async {
+    final fake = await pump(t);
+    await t.tap(find.text('ব্যানার'));
+    await t.pumpAndSettle();
+    expect(find.text('বিকাশ'), findsOneWidget);
+    expect(find.text('ব্যানার ২'), findsOneWidget);
+    // প্রথমটির "উপরে" বন্ধ, শেষটির "নিচে" বন্ধ
+    expect(t.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.arrow_upward).first).onPressed, isNull);
+    await t.tap(find.widgetWithIcon(IconButton, Icons.arrow_downward).first);
+    await t.pumpAndSettle();
+    expect(fake.moves.single, ('b1', false));
+    await t.tap(find.byType(Switch).first);
+    await t.pumpAndSettle();
+    expect(fake.bannerActive['b1'], false);
+    await t.tap(find.widgetWithIcon(IconButton, Icons.delete_outline).last);
+    await t.pumpAndSettle();
+    expect(find.text('ব্যানার মুছবেন?'), findsOneWidget);
+    await t.tap(find.text('না'));
+    await t.pumpAndSettle();
+    expect(fake.deletedBanners, isEmpty);
+    await t.tap(find.widgetWithIcon(IconButton, Icons.delete_outline).last);
+    await t.pumpAndSettle();
+    await t.tap(find.text('হ্যাঁ, মুছুন'));
+    await t.pumpAndSettle();
+    expect(fake.deletedBanners, ['b2']);
+  });
+
+  testWidgets('ব্যানার যোগ: ছবি বেছে লিংক দিয়ে যোগ; ভুল লিংকে বন্ধ', (t) async {
+    final fake = await pump(t);
+    await t.tap(find.text('ব্যানার'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('নতুন ব্যানার'));
+    await t.pumpAndSettle();
+    expect(find.text('যোগ করুন'), findsOneWidget);
+    await t.enterText(find.byType(TextField).last, 'http://insecure.test');
+    await t.pump();
+    await t.tap(find.text('যোগ করুন'));
+    await t.pumpAndSettle();
+    expect(find.text('লিংক https:// দিয়ে শুরু হতে হবে'), findsOneWidget);
+    expect(fake.addedBanners, isEmpty);
+    await t.enterText(find.byType(TextField).last, 'https://nagad.test/offer');
+    await t.pump();
+    await t.tap(find.text('যোগ করুন'));
+    await t.pumpAndSettle();
+    expect(fake.addedBanners.single.$1, _png.length);
+    expect(fake.addedBanners.single.$3, 'https://nagad.test/offer');
   });
 
   testWidgets('অ্যাডমিন না হলে isAdminProvider false', (t) async {

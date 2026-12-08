@@ -1,20 +1,23 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/money/money_format.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_format.dart';
+import '../../banners/application/banner_providers.dart';
 import '../application/admin_providers.dart';
 import '../domain/admin.dart';
 
-/// অ্যাপের মালিকের নিয়ন্ত্রণ পাতা: সারসংক্ষেপ, নোটিশ, সাপোর্ট, গ্রাহক।
+/// অ্যাপের মালিকের নিয়ন্ত্রণ পাতা: সারসংক্ষেপ, ব্যানার, নোটিশ, সাপোর্ট, গ্রাহক।
 class AdminScreen extends ConsumerWidget {
   const AdminScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return DefaultTabController(
-      length: 4,
+      length: 5,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('অ্যাডমিন'),
@@ -22,6 +25,7 @@ class AdminScreen extends ConsumerWidget {
             isScrollable: true,
             tabs: [
               Tab(text: 'সারসংক্ষেপ'),
+              Tab(text: 'ব্যানার'),
               Tab(text: 'নোটিশ'),
               Tab(text: 'সাপোর্ট'),
               Tab(text: 'গ্রাহক'),
@@ -30,6 +34,7 @@ class AdminScreen extends ConsumerWidget {
         ),
         body: const TabBarView(children: [
           _OverviewTab(),
+          _BannersTab(),
           _NoticesTab(),
           _SupportTab(),
           _UsersTab(),
@@ -322,6 +327,208 @@ class _UsersTab extends ConsumerWidget {
                   ),
               ],
             ),
+    );
+  }
+}
+
+class _BannersTab extends ConsumerWidget {
+  const _BannersTab();
+
+  void _snack(BuildContext context, String m) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+    }
+  }
+
+  Future<void> _add(BuildContext context, WidgetRef ref) async {
+    final bytes = await ref.read(bannerImagePickerProvider)();
+    if (bytes == null) return;
+    if (bytes.length > 2500000) {
+      _snack(context, 'ছবিটা অনেক বড় (২.৫ MB-র বেশি)। ছোট ছবি বেছে নিন।');
+      return;
+    }
+    if (!context.mounted) return;
+    final link = TextEditingController();
+    final title = TextEditingController();
+    String? err;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setS) => AlertDialog(
+          title: const Text('নতুন ব্যানার'),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: AspectRatio(
+                  aspectRatio: 8 / 3,
+                  child: Image.memory(bytes, fit: BoxFit.cover),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: title,
+                maxLength: 80,
+                decoration: const InputDecoration(labelText: 'নাম (ঐচ্ছিক, নিজের জন্য)'),
+              ),
+              TextField(
+                controller: link,
+                keyboardType: TextInputType.url,
+                decoration: InputDecoration(
+                    labelText: 'চাপলে খুলবে এমন লিংক (ঐচ্ছিক)',
+                    hintText: 'https://...',
+                    errorText: err),
+              ),
+            ]),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('বাতিল')),
+            FilledButton(
+              onPressed: () {
+                final l = link.text.trim();
+                if (l.isNotEmpty && !RegExp(r'^https://\S+$').hasMatch(l)) {
+                  setS(() => err = 'লিংক https:// দিয়ে শুরু হতে হবে');
+                  return;
+                }
+                Navigator.pop(ctx, true);
+              },
+              child: const Text('যোগ করুন'),
+            ),
+          ],
+        ),
+      ),
+    );
+    final t = title.text.trim();
+    final l = link.text.trim();
+    if (ok != true) return;
+    try {
+      await ref.read(adminRepositoryProvider).addBanner(Uint8List.fromList(bytes),
+          title: t.isEmpty ? null : t, link: l.isEmpty ? null : l);
+      ref.invalidate(adminBannersProvider);
+      ref.invalidate(activeBannersProvider);
+      _snack(context, 'ব্যানার যোগ হয়েছে');
+    } catch (_) {
+      _snack(context, 'যোগ করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');
+    }
+  }
+
+  Future<void> _run(BuildContext context, WidgetRef ref,
+      Future<void> Function(AdminRepository) job) async {
+    try {
+      await job(ref.read(adminRepositoryProvider));
+      ref.invalidate(adminBannersProvider);
+      ref.invalidate(activeBannersProvider);
+    } catch (_) {
+      _snack(context, 'কাজটি করা যায়নি। আবার চেষ্টা করুন।');
+    }
+  }
+
+  Future<void> _delete(
+      BuildContext context, WidgetRef ref, AdminBanner b) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('ব্যানার মুছবেন?'),
+        content: const Text('মুছলে সব গ্রাহকের অ্যাপ থেকে সরে যাবে।'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('না')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('হ্যাঁ, মুছুন')),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    await _run(context, ref, (r) => r.deleteBanner(b.id));
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final list = ref.watch(adminBannersProvider);
+    return Scaffold(
+      floatingActionButton: FloatingActionButton.extended(
+        heroTag: null,
+        onPressed: () => _add(context, ref),
+        icon: const Icon(Icons.add_photo_alternate_outlined),
+        label: const Text('নতুন ব্যানার'),
+      ),
+      body: list.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (_, __) => _loadError(() => ref.invalidate(adminBannersProvider)),
+        data: (items) => ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
+          children: [
+            const Text(
+                'ছবির প্রস্তাবিত মাপ ১২০০×৪৫০ (আড়াআড়ি)। সর্বোচ্চ ৮টি চালু ব্যানার ঘুরে ঘুরে দেখা যাবে। কোনো চালু ব্যানার না থাকলে হোমে নোটিশ দেখা যাবে।',
+                style: TextStyle(color: AppColors.secondaryText)),
+            const SizedBox(height: 12),
+            if (items.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: Text('এখনো কোনো ব্যানার নেই')),
+              ),
+            for (var i = 0; i < items.length; i++)
+              Card(
+                color: AppColors.card,
+                clipBehavior: Clip.antiAlias,
+                child: Column(children: [
+                  AspectRatio(
+                    aspectRatio: 8 / 3,
+                    child: Image.network(items[i].imageUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const ColoredBox(
+                            color: AppColors.primarySoft,
+                            child: Center(
+                                child: Icon(Icons.image_not_supported_outlined)))),
+                  ),
+                  ListTile(
+                    title: Text(items[i].title ?? 'ব্যানার ${_n(i + 1)}'),
+                    subtitle: items[i].linkUrl == null
+                        ? null
+                        : Text(items[i].linkUrl!,
+                            maxLines: 1, overflow: TextOverflow.ellipsis),
+                    trailing: Switch(
+                      value: items[i].active,
+                      onChanged: (v) => _run(
+                          context, ref, (r) => r.setBannerActive(items[i].id, v)),
+                    ),
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      IconButton(
+                        tooltip: 'উপরে',
+                        icon: const Icon(Icons.arrow_upward),
+                        onPressed: i == 0
+                            ? null
+                            : () => _run(context, ref,
+                                (r) => r.moveBanner(items[i].id, up: true)),
+                      ),
+                      IconButton(
+                        tooltip: 'নিচে',
+                        icon: const Icon(Icons.arrow_downward),
+                        onPressed: i == items.length - 1
+                            ? null
+                            : () => _run(context, ref,
+                                (r) => r.moveBanner(items[i].id, up: false)),
+                      ),
+                      IconButton(
+                        tooltip: 'মুছুন',
+                        icon: const Icon(Icons.delete_outline,
+                            color: AppColors.warning),
+                        onPressed: () => _delete(context, ref, items[i]),
+                      ),
+                    ],
+                  ),
+                ]),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

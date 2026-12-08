@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/money/money_format.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../announcements/application/announcement_providers.dart';
+import '../../banners/application/banner_providers.dart';
+import '../../banners/presentation/banner_carousel.dart';
 import '../../announcements/presentation/notifications_screen.dart';
 import '../../support/presentation/support_screen.dart';
 import '../../business/domain/business.dart';
@@ -84,6 +86,8 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   @override
   Widget build(BuildContext context) {
     final notice = ref.watch(latestAnnouncementProvider).valueOrNull;
+    final banners = ref.watch(activeBannersProvider).valueOrNull ?? const [];
+    final hasBanners = banners.isNotEmpty;
     return Scaffold(
       backgroundColor: Colors.white,
       body: Column(
@@ -120,7 +124,13 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
             ),
           ),
           ),
-          if (notice != null)
+          if (hasBanners)
+            Container(
+              color: AppColors.primary,
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: BannerCarousel(banners: banners),
+            ),
+          if (!hasBanners && notice != null)
             InkWell(
               onTap: _showNotice,
               child: Container(
@@ -145,7 +155,9 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
             ),
           Expanded(
             child: ColoredBox(
-              color: notice != null ? AppColors.primarySoft : AppColors.primary,
+              color: !hasBanners && notice != null
+                  ? AppColors.primarySoft
+                  : AppColors.primary,
               child: Container(
                 decoration: const BoxDecoration(
                   color: Colors.white,

@@ -1,6 +1,9 @@
 import 'package:business_app/features/announcements/application/announcement_providers.dart';
 import 'package:business_app/features/announcements/domain/announcement.dart';
 import 'package:business_app/features/auth/application/auth_providers.dart';
+import 'package:business_app/features/banners/application/banner_providers.dart';
+import 'package:business_app/features/banners/domain/app_banner.dart';
+import 'package:business_app/features/banners/presentation/banner_carousel.dart';
 import 'package:business_app/features/business/domain/business.dart';
 import 'package:business_app/features/dashboard/presentation/dashboard_shell.dart';
 import 'package:business_app/features/cash/application/cash_providers.dart';
@@ -35,8 +38,9 @@ extension on Announcement {
       Announcement(id: id, title: title, body: body, createdAt: d);
 }
 
-Widget _app({Announcement? notice, FakeSupportRepository? support}) => ProviderScope(
+Widget _app({Announcement? notice, FakeSupportRepository? support, List<AppBanner> banners = const []}) => ProviderScope(
       overrides: [
+        activeBannersProvider.overrideWith((ref) async => banners),
         authRepositoryProvider
             .overrideWithValue(FakeAuthRepository(userId: 'u1')),
         latestAnnouncementProvider.overrideWith((ref) async => notice),
@@ -71,6 +75,29 @@ void main() {
     for (final l in ['হোম', 'কাস্টমার', 'রিপোর্ট', 'আরও']) {
       expect(find.text(l), findsWidgets);
     }
+  });
+
+  testWidgets('ব্যানার থাকলে হোমে স্লাইডার দেখায়, নোটিশ-স্ট্রিপ নয়', (t) async {
+    _tall(t);
+    await t.pumpWidget(_app(
+      notice: const Announcement(id: 'n', title: 'নতুন নোটিশ'),
+      banners: const [
+        AppBanner(id: '1', imageUrl: 'https://x.test/1.jpg'),
+        AppBanner(id: '2', imageUrl: 'https://x.test/2.jpg'),
+      ],
+    ));
+    await t.pumpAndSettle();
+    expect(find.byType(BannerCarousel), findsOneWidget);
+    expect(find.text('নতুন নোটিশ'), findsNothing);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('ব্যানার না থাকলে আগের মতো নোটিশ-স্ট্রিপ', (t) async {
+    _tall(t);
+    await t.pumpWidget(_app(notice: const Announcement(id: 'n', title: 'নতুন নোটিশ')));
+    await t.pumpAndSettle();
+    expect(find.byType(BannerCarousel), findsNothing);
+    expect(find.text('নতুন নোটিশ'), findsOneWidget);
   });
 
   testWidgets('নোটিশ না থাকলে ব্যানার নেই', (t) async {
