@@ -79,6 +79,7 @@ class _MonthReportViewState extends ConsumerState<MonthReportView> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(myBusinessProvider); // নথিতে ব্যবসার নাম আগে থেকে লোড রাখতে
     final async = ref.watch(monthReportProvider(_month));
     return Column(
       children: [
@@ -160,6 +161,7 @@ class _YearReportViewState extends ConsumerState<YearReportView> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(myBusinessProvider);
     final async = ref.watch(yearReportProvider(_year));
     return Column(
       children: [

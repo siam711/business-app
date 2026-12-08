@@ -55,6 +55,7 @@ class SaleDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(myBusinessProvider);
     final sale = ref.watch(saleProvider(saleId)).valueOrNull;
     if (sale == null) {
       return Scaffold(
