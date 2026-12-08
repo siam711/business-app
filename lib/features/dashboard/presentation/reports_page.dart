@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
 import '../../reports/presentation/month_year_views.dart';
 import '../../reports/presentation/period_report_view.dart';
 import '../../reports/presentation/product_ranking_screen.dart';
