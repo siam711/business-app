@@ -30,7 +30,7 @@ class SupabaseAuthRepository implements AuthRepository {
       );
       return res.session != null;
     } catch (e) {
-      throw _translate(e);
+      throw translateAuthError(e);
     }
   }
 
@@ -39,7 +39,7 @@ class SupabaseAuthRepository implements AuthRepository {
     try {
       await _auth.signInWithPassword(email: email, password: password);
     } catch (e) {
-      throw _translate(e);
+      throw translateAuthError(e);
     }
   }
 
@@ -49,9 +49,9 @@ class SupabaseAuthRepository implements AuthRepository {
   @override
   Future<void> sendResetCode(String email) async {
     try {
-      await _auth.resetPasswordForEmail(email);
+      await _auth.resetPasswordForEmail(email.trim().toLowerCase());
     } catch (e) {
-      throw _translate(e);
+      throw translateAuthError(e);
     }
   }
 
@@ -62,50 +62,70 @@ class SupabaseAuthRepository implements AuthRepository {
     required String newPassword,
   }) async {
     try {
-      await _auth.verifyOTP(email: email, token: code, type: OtpType.recovery);
+      await _auth.verifyOTP(
+          email: email.trim().toLowerCase(),
+          token: code,
+          type: OtpType.recovery);
     } catch (e) {
-      throw _translate(e);
+      throw translateAuthError(e);
     }
     try {
       await _auth.updateUser(UserAttributes(password: newPassword));
     } catch (e) {
+      // নতুন পাসওয়ার্ড আগেরটার সমান হলে ফল একই: এই পাসওয়ার্ডেই লগইন চলবে।
+      if (isSamePasswordError(e)) return;
       await _auth.signOut();
-      throw _translate(e);
+      throw translateAuthError(e, afterCodeUsed: true);
     }
   }
+}
 
-  AppException _translate(Object e) {
-    if (e is SocketException) {
-      return const AppException('ইন্টারনেট নেই। সংযোগ দেখে আবার চেষ্টা করুন।');
-    }
-    if (e is AuthException) {
-      final m = e.message.toLowerCase();
-      if (m.contains('token') && (m.contains('expired') || m.contains('invalid'))) {
-        return const AppException('কোডটি ভুল বা মেয়াদ শেষ। নতুন কোড নিন।');
-      }
-      if (m.contains('same password')) {
-        return const AppException('নতুন পাসওয়ার্ড আগেরটার থেকে আলাদা হতে হবে।');
-      }
-      if (m.contains('invalid login')) {
-        return const AppException('ইমেইল বা পাসওয়ার্ড ভুল।');
-      }
-      if (m.contains('database error')) {
-        return const AppException(
-            'এই মোবাইল নম্বর দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে।');
-      }
-      if (m.contains('already registered') || m.contains('already been')) {
-        return const AppException('এই ইমেইলে আগেই অ্যাকাউন্ট আছে। লগইন করুন।');
-      }
-      if (m.contains('password')) {
-        return const AppException('পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।');
-      }
-      if (m.contains('rate limit') || m.contains('too many')) {
-        return const AppException('অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।');
-      }
-      if (m.contains('confirm')) {
-        return const AppException('আগে ইমেইলে পাঠানো লিংকে নিশ্চিত করুন।');
-      }
-    }
-    return const AppException('কাজটি করা যায়নি। আবার চেষ্টা করুন।');
+bool isSamePasswordError(Object e) =>
+    e is AuthException && e.code == 'same_password';
+
+/// Supabase-এর ত্রুটিকে বাংলা বার্তায় বদলায়। [afterCodeUsed] সত্য হলে কোডটি আগেই খরচ হয়ে গেছে।
+AppException translateAuthError(Object e, {bool afterCodeUsed = false}) {
+  if (e is SocketException) {
+    return const AppException('ইন্টারনেট নেই। সংযোগ দেখে আবার চেষ্টা করুন।');
   }
+  if (e is AuthException) {
+    final code = e.code ?? '';
+    final m = e.message.toLowerCase();
+    if (code == 'otp_expired' || m.contains('token has expired')) {
+      return const AppException(
+          'কোডটি ভুল, মেয়াদ শেষ, বা আগেই ব্যবহার হয়েছে। "আবার কোড পাঠান" চেপে নতুন কোড নিন।');
+    }
+    if (code == 'same_password') {
+      return const AppException('নতুন পাসওয়ার্ড আগেরটার থেকে আলাদা হতে হবে।');
+    }
+    if (code == 'weak_password') {
+      return const AppException(
+          'পাসওয়ার্ডটি দুর্বল। আরও লম্বা বা জটিল পাসওয়ার্ড দিন।');
+    }
+    if (code == 'over_email_send_rate_limit' || code == 'over_request_rate_limit' ||
+        m.contains('rate limit') || m.contains('too many')) {
+      return const AppException('অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।');
+    }
+    if (m.contains('invalid login')) {
+      return const AppException('ইমেইল বা পাসওয়ার্ড ভুল।');
+    }
+    if (m.contains('database error')) {
+      return const AppException(
+          'এই মোবাইল নম্বর দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে।');
+    }
+    if (m.contains('already registered') || m.contains('already been')) {
+      return const AppException('এই ইমেইলে আগেই অ্যাকাউন্ট আছে। লগইন করুন।');
+    }
+    if (m.contains('password')) {
+      return const AppException('পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।');
+    }
+    if (m.contains('confirm')) {
+      return const AppException('আগে ইমেইলে পাঠানো লিংকে নিশ্চিত করুন।');
+    }
+  }
+  if (afterCodeUsed) {
+    return const AppException(
+        'পাসওয়ার্ড বদলানো যায়নি এবং ওই কোড আর কাজ করবে না। নতুন কোড নিয়ে আবার চেষ্টা করুন।');
+  }
+  return const AppException('কাজটি করা যায়নি। আবার চেষ্টা করুন।');
 }
