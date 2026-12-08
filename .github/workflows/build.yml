@@ -9,6 +9,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: স্থায়ী কী যাচাই (দ্রুত)
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KS_B64" ]; then echo "স্থায়ী কী সিক্রেট নেই, যাচাই বাদ"; exit 0; fi
+          printf %s "$KS_B64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/check.jks"
+          SP=$(printf %s "$KS_PASS" | tr -d '[:space:]'); KP=$(printf %s "$KEY_PASS" | tr -d '[:space:]')
+          echo "KEYSTORE_PASSWORD দৈর্ঘ্য: ${#SP}, KEY_PASSWORD দৈর্ঘ্য: ${#KP} (হওয়া উচিত ২৪)"
+          keytool -list -keystore "$RUNNER_TEMP/check.jks" -storepass "$SP" > /dev/null 2>&1 && echo "KEYSTORE_PASSWORD ঠিক" || { echo "ভুল: KEYSTORE_PASSWORD মেলেনি"; exit 1; }
+          keytool -keypasswd -keystore "$RUNNER_TEMP/check.jks" -storepass "$SP" -alias khatazo -keypass "$KP" -new "$KP" > /dev/null 2>&1 && echo "KEY_PASSWORD ঠিক" || { echo "ভুল: KEY_PASSWORD মেলেনি"; exit 1; }
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
