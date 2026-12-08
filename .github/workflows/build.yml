@@ -18,26 +18,52 @@ jobs:
           channel: stable
       - name: Android folder
         run: |
-          flutter create --platforms=android --org com.example --project-name business_app .
+          flutter create --platforms=android --org com.khatazo --project-name business_app .
           rm -f test/widget_test.dart
           sed -i 's/android:label="[^"]*"/android:label="Khatazo"/' android/app/src/main/AndroidManifest.xml
           grep -n 'android:label' android/app/src/main/AndroidManifest.xml
           cp -r branding/android/mipmap-* android/app/src/main/res/
+          # রিলিজ বিল্ডে ইন্টারনেট অনুমতি লাগে (ডিফল্টে শুধু ডিবাগে থাকে)
+          sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' android/app/src/main/AndroidManifest.xml
       - run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
       - run: flutter pub get
       - run: dart run build_runner build --delete-conflicting-outputs
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
-      - run: flutter build apk --debug
+      - name: সাইনিং কী প্রস্তুত
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS_IN: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            SP="$KS_PASS"; KA="$KEY_ALIAS_IN"; KP="$KEY_PASS"
+            echo "সাইনিং: স্থায়ী কী" 
+          else
+            echo "সতর্কতা: স্থায়ী কী নেই, অস্থায়ী কী দিয়ে সই হচ্ছে (আপডেটে ডেটা মুছতে পারে)"
+            SP=temp12345; KA=temp; KP=temp12345
+            keytool -genkeypair -keystore "$RUNNER_TEMP/release.jks" -alias temp -keyalg RSA -keysize 2048 -validity 100 -storepass $SP -keypass $KP -dname "CN=temp"
+          fi
+          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=%s\n' "$SP" "$KP" "$KA" "$RUNNER_TEMP/release.jks" > android/key.properties
+          python3 tools/patch_signing.py
+          grep -n 'signingConfig' android/app/build.gradle.kts
+      - run: flutter build apk --release
+      - name: APK-র সই ও প্যাকেজ দেখা
+        run: |
+          APKS=$(ls $ANDROID_HOME/build-tools/*/apksigner | tail -1)
+          $APKS verify --print-certs build/app/outputs/flutter-apk/app-release.apk | head -3
+          $ANDROID_HOME/build-tools/*/aapt dump badging build/app/outputs/flutter-apk/app-release.apk | grep -E "package:|uses-permission: name='android.permission.INTERNET'" | head -3
       - uses: actions/upload-artifact@v4
         with:
           name: business-app-apk
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          path: build/app/outputs/flutter-apk/app-release.apk
       - name: APK ডাউনলোড লিংক (Releases)
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp build/app/outputs/flutter-apk/app-debug.apk business-app-test.apk
+          cp build/app/outputs/flutter-apk/app-release.apk khatazo.apk
           gh release delete test-latest --yes --cleanup-tag || true
-          gh release create test-latest business-app-test.apk --prerelease --title "পরীক্ষার APK (সর্বশেষ)" --notes "শুধু পরীক্ষার জন্য। আসল ব্যবসার তথ্য রাখবেন না।"
+          gh release create test-latest khatazo.apk --prerelease --title "Khatazo APK (সর্বশেষ)" --notes "পরীক্ষামূলক সংস্করণ।"
