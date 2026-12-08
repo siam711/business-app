@@ -46,12 +46,46 @@ class SupabaseAuthRepository implements AuthRepository {
   @override
   Future<void> signOut() => _auth.signOut();
 
+  @override
+  Future<void> sendResetCode(String email) async {
+    try {
+      await _auth.resetPasswordForEmail(email);
+    } catch (e) {
+      throw _translate(e);
+    }
+  }
+
+  @override
+  Future<void> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    try {
+      await _auth.verifyOTP(email: email, token: code, type: OtpType.recovery);
+    } catch (e) {
+      throw _translate(e);
+    }
+    try {
+      await _auth.updateUser(UserAttributes(password: newPassword));
+    } catch (e) {
+      await _auth.signOut();
+      throw _translate(e);
+    }
+  }
+
   AppException _translate(Object e) {
     if (e is SocketException) {
       return const AppException('ইন্টারনেট নেই। সংযোগ দেখে আবার চেষ্টা করুন।');
     }
     if (e is AuthException) {
       final m = e.message.toLowerCase();
+      if (m.contains('token') && (m.contains('expired') || m.contains('invalid'))) {
+        return const AppException('কোডটি ভুল বা মেয়াদ শেষ। নতুন কোড নিন।');
+      }
+      if (m.contains('same password')) {
+        return const AppException('নতুন পাসওয়ার্ড আগেরটার থেকে আলাদা হতে হবে।');
+      }
       if (m.contains('invalid login')) {
         return const AppException('ইমেইল বা পাসওয়ার্ড ভুল।');
       }

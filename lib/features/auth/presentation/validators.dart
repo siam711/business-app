@@ -40,3 +40,19 @@ String? validatePassword(String? v) {
   if ((v ?? '').length < 6) return 'পাসওয়ার্ড অন্তত ৬ অক্ষর দিন';
   return null;
 }
+
+/// বাংলা অঙ্ক ও ফাঁকা সরিয়ে কোড ইংরেজি অঙ্কে।
+String normalizeCode(String input) {
+  var s = input.trim();
+  for (var i = 0; i < 10; i++) {
+    s = s.replaceAll(_bnDigits[i], '$i');
+  }
+  return s.replaceAll(RegExp(r'\s'), '');
+}
+
+String? validateResetCode(String? v) {
+  final s = normalizeCode(v ?? '');
+  if (s.isEmpty) return 'ইমেইলে পাওয়া কোড লিখুন';
+  if (!RegExp(r'^[0-9]{6,10}$').hasMatch(s)) return 'কোডটি সঠিক নয়';
+  return null;
+}

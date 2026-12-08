@@ -6,6 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_input.dart';
 import '../application/auth_providers.dart';
 import '../domain/auth_repository.dart';
+import 'forgot_password_screen.dart';
 import 'validators.dart';
 
 class AuthScreen extends ConsumerStatefulWidget {
@@ -204,6 +205,16 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       onPressed: _busy || !_ready ? null : _submit,
                     ),
                   ),
+                  if (!_isSignUp)
+                    TextButton(
+                      onPressed: _busy
+                          ? null
+                          : () => Navigator.of(context).push(MaterialPageRoute(
+                              builder: (_) => ForgotPasswordScreen(
+                                  initialEmail: _email.text.trim()))),
+                      child: const Text('পাসওয়ার্ড ভুলে গেছেন?',
+                          style: TextStyle(color: AppColors.darkOrange)),
+                    ),
                   TextButton(
                     onPressed: _busy ? null : _toggleMode,
                     child: Text(

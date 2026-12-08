@@ -43,6 +43,31 @@ class FakeAuthRepository implements AuthRepository {
     _userId = null;
     _ctrl.add(null);
   }
+
+  final sentCodes = <String>[];
+  Map<String, String>? lastReset;
+  bool failResetCode = false;
+  String validCode = '123456';
+
+  @override
+  Future<void> sendResetCode(String email) async {
+    if (failResetCode) throw const AppException('ইন্টারনেট নেই।');
+    sentCodes.add(email);
+  }
+
+  @override
+  Future<void> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    if (code != validCode) {
+      throw const AppException('কোডটি ভুল বা মেয়াদ শেষ। নতুন কোড নিন।');
+    }
+    lastReset = {'email': email, 'password': newPassword};
+    _userId = 'u1';
+    _ctrl.add(_userId);
+  }
 }
 
 class FakeBusinessRepository implements BusinessRepository {

@@ -14,4 +14,15 @@ abstract interface class AuthRepository {
   });
   Future<void> signIn({required String email, required String password});
   Future<void> signOut();
+
+  /// ইমেইলে পাসওয়ার্ড রিসেটের কোড পাঠায়।
+  Future<void> sendResetCode(String email);
+
+  /// কোড যাচাই করে নতুন পাসওয়ার্ড বসায়। সফল হলে ব্যবহারকারী লগইন অবস্থায় থাকে।
+  /// পাসওয়ার্ড বসাতে ব্যর্থ হলে লগআউট করে ত্রুটি ছোড়ে, যাতে অর্ধেক-করা অবস্থায় না থাকে।
+  Future<void> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  });
 }
