@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../business/domain/business.dart';
+import '../../admin/application/admin_providers.dart';
+import '../../admin/presentation/admin_screen.dart';
 import '../../backup/presentation/backup_screen.dart';
 import '../../products/presentation/products_screen.dart';
 import '../../purchases/presentation/purchases_list_screen.dart';
@@ -93,6 +95,22 @@ class MorePage extends ConsumerWidget {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context)
                     .push(MaterialPageRoute(builder: (_) => e.$3)),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+          if (ref.watch(isAdminProvider).valueOrNull == true) ...[
+            Card(
+              color: AppColors.card,
+              margin: EdgeInsets.zero,
+              child: ListTile(
+                leading: const Icon(Icons.admin_panel_settings_outlined,
+                    color: AppColors.darkOrange),
+                title: const Text('অ্যাডমিন (শুধু মালিক)'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const AdminScreen()),
+                ),
               ),
             ),
             const SizedBox(height: 12),
