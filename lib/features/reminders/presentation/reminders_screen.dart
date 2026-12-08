@@ -18,6 +18,7 @@ class RemindersScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final parties = ref.watch(partiesProvider(PartyKind.customer));
+    final bizName = ref.watch(myBusinessProvider).valueOrNull?.name ?? 'আমাদের দোকান';
     return Scaffold(
       appBar: AppBar(title: const Text('তাগাদা পাঠাই')),
       body: parties.when(
@@ -55,7 +56,7 @@ class RemindersScreen extends ConsumerWidget {
                     onTap: () => showModalBottomSheet<void>(
                       context: context,
                       isScrollControlled: true,
-                      builder: (_) => _ReminderSheet(party: p),
+                      builder: (_) => _ReminderSheet(party: p, businessName: bizName),
                     ),
                   ),
                 ),
@@ -68,8 +69,9 @@ class RemindersScreen extends ConsumerWidget {
 }
 
 class _ReminderSheet extends ConsumerStatefulWidget {
-  const _ReminderSheet({required this.party});
+  const _ReminderSheet({required this.party, required this.businessName});
   final Party party;
+  final String businessName;
 
   @override
   ConsumerState<_ReminderSheet> createState() => _ReminderSheetState();
@@ -82,11 +84,10 @@ class _ReminderSheetState extends ConsumerState<_ReminderSheet> {
   @override
   void initState() {
     super.initState();
-    final biz = ref.read(myBusinessProvider).valueOrNull?.name ?? 'আমাদের দোকান';
     _msg = TextEditingController(
         text: reminderMessage(
             partyName: widget.party.name,
-            businessName: biz,
+            businessName: widget.businessName,
             duePaisa: widget.party.balancePaisa));
   }
 

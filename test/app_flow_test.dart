@@ -9,11 +9,13 @@ import 'package:business_app/features/purchases/application/purchases_providers.
 import 'package:business_app/features/sales/application/sales_providers.dart';
 import 'package:business_app/features/profile/application/profile_providers.dart';
 import 'package:business_app/features/profile/domain/profile.dart';
+import 'package:business_app/features/reports/application/reports_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fakes/fake_notices_support.dart';
+import 'fakes/fake_reports.dart';
 import 'fakes/fake_party_repository.dart';
 import 'fakes/fake_sales_cash.dart';
 import 'fakes/fakes.dart';
@@ -29,6 +31,7 @@ Widget _app(FakeAuthRepository auth, FakeBusinessRepository biz,
         latestAnnouncementProvider.overrideWith((ref) async => null),
         announcementRepositoryProvider.overrideWithValue(FakeAnnouncementRepository([])),
         noticeSeenStoreProvider.overrideWithValue(FakeNoticeSeenStore()),
+        reportsRepositoryProvider.overrideWithValue(FakeReportsRepository()),
         partyRepositoryProvider.overrideWithValue(FakePartyRepository()),
         salesRepositoryProvider.overrideWithValue(FakeSalesRepository()),
         cashRepositoryProvider.overrideWithValue(FakeCashRepository()),

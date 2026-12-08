@@ -124,8 +124,6 @@ class PlanScreen extends ConsumerWidget {
         ),
       ),
     );
-    s.dispose();
-    l.dispose();
   }
 }
 

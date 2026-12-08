@@ -10,12 +10,14 @@ import 'package:business_app/features/sales/application/sales_providers.dart';
 import 'package:business_app/features/parties/domain/party.dart';
 import 'package:business_app/features/sales/domain/sale.dart';
 import 'package:business_app/features/products/application/product_providers.dart';
+import 'package:business_app/features/reports/application/reports_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:business_app/features/support/application/support_providers.dart';
 import 'fakes/fake_notices_support.dart';
+import 'fakes/fake_reports.dart';
 import 'fakes/fake_party_repository.dart';
 import 'fakes/fake_sales_cash.dart';
 import 'fakes/fakes.dart';
@@ -41,6 +43,7 @@ Widget _app({Announcement? notice, FakeSupportRepository? support}) => ProviderS
         announcementRepositoryProvider.overrideWithValue(FakeAnnouncementRepository(
             notice == null ? [] : [notice.withDate(DateTime(2026, 12, 7))])),
         noticeSeenStoreProvider.overrideWithValue(FakeNoticeSeenStore()),
+        reportsRepositoryProvider.overrideWithValue(FakeReportsRepository()),
         supportRepositoryProvider.overrideWithValue(support ?? FakeSupportRepository()),
         productRepositoryProvider.overrideWithValue(FakeProductRepository()),
         partyRepositoryProvider.overrideWithValue(FakePartyRepository()),
@@ -118,6 +121,7 @@ void main() {
         latestAnnouncementProvider.overrideWith((ref) async => null),
         announcementRepositoryProvider.overrideWithValue(FakeAnnouncementRepository([])),
         noticeSeenStoreProvider.overrideWithValue(FakeNoticeSeenStore()),
+        reportsRepositoryProvider.overrideWithValue(FakeReportsRepository()),
         supportRepositoryProvider.overrideWithValue(FakeSupportRepository()),
         partyRepositoryProvider.overrideWithValue(FakePartyRepository()),
         salesRepositoryProvider.overrideWithValue(FakeSalesRepository()),
@@ -155,6 +159,7 @@ void main() {
         latestAnnouncementProvider.overrideWith((ref) async => null),
         announcementRepositoryProvider.overrideWithValue(FakeAnnouncementRepository([])),
         noticeSeenStoreProvider.overrideWithValue(FakeNoticeSeenStore()),
+        reportsRepositoryProvider.overrideWithValue(FakeReportsRepository()),
         supportRepositoryProvider.overrideWithValue(FakeSupportRepository()),
         partyRepositoryProvider.overrideWithValue(parties),
         salesRepositoryProvider.overrideWithValue(FakeSalesRepository()),
@@ -177,6 +182,7 @@ void main() {
         latestAnnouncementProvider.overrideWith((ref) async => null),
         announcementRepositoryProvider.overrideWithValue(FakeAnnouncementRepository([])),
         noticeSeenStoreProvider.overrideWithValue(FakeNoticeSeenStore()),
+        reportsRepositoryProvider.overrideWithValue(FakeReportsRepository()),
         supportRepositoryProvider.overrideWithValue(FakeSupportRepository()),
         partyRepositoryProvider.overrideWithValue(FakePartyRepository()),
         salesRepositoryProvider.overrideWithValue(FakeSalesRepository(
