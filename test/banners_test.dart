@@ -73,12 +73,12 @@ void main() {
     await t.pump();
     expect(opened.single.toString(), 'https://bkash.test/offer');
     opened.clear();
-    await t.drag(find.byType(PageView), const Offset(-400, 0));
+    await t.drag(find.byType(PageView), const Offset(-600, 0));
     await t.pumpAndSettle();
     await t.tap(find.byType(PageView));
     await t.pump();
     expect(opened, isEmpty); // ২য়: লিংক নেই
-    await t.drag(find.byType(PageView), const Offset(-400, 0));
+    await t.drag(find.byType(PageView), const Offset(-600, 0));
     await t.pumpAndSettle();
     await t.tap(find.byType(PageView));
     await t.pump();

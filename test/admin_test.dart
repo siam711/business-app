@@ -132,6 +132,8 @@ void main() {
 
   testWidgets('গ্রাহক তালিকায় নাম, ব্যবসা, ইমেইল', (t) async {
     await pump(t);
+    await t.ensureVisible(find.text('গ্রাহক'));
+    await t.pumpAndSettle();
     await t.tap(find.text('গ্রাহক'));
     await t.pumpAndSettle();
     expect(find.textContaining('রহিম স্টোর'), findsOneWidget);
