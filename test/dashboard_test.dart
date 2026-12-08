@@ -83,11 +83,11 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('আরও'));
     await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.text('তাগাদা পাঠাই'), 300,
+    await t.scrollUntilVisible(find.text('ডেটা ব্যাকআপ ও পুনরুদ্ধার'), 300,
         scrollable: find.byType(Scrollable).last);
-    await t.tap(find.text('তাগাদা পাঠাই'), warnIfMissed: false);
+    await t.tap(find.text('ডেটা ব্যাকআপ ও পুনরুদ্ধার'), warnIfMissed: false);
     await t.pumpAndSettle();
-    expect(find.widgetWithText(AppBar, 'তাগাদা পাঠাই'), findsNothing);
+    expect(find.widgetWithText(AppBar, 'ডেটা ব্যাকআপ ও পুনরুদ্ধার'), findsNothing);
     expect(find.text('শীঘ্রই'), findsWidgets);
   });
 

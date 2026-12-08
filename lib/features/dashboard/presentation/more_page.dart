@@ -7,6 +7,10 @@ import '../../business/domain/business.dart';
 import '../../products/presentation/products_screen.dart';
 import '../../purchases/presentation/purchases_list_screen.dart';
 import '../../sales/presentation/sales_list_screen.dart';
+import '../../calculator/presentation/calculator_screen.dart';
+import '../../plan/presentation/plan_screen.dart';
+import '../../reminders/presentation/reminders_screen.dart';
+import '../../reports/presentation/product_ranking_screen.dart';
 import 'widgets/soon.dart';
 
 class MorePage extends ConsumerWidget {
@@ -73,6 +77,11 @@ class MorePage extends ConsumerWidget {
           for (final e in [
             (Icons.sell_outlined, 'বিক্রির তালিকা', const SalesListScreen()),
             (Icons.shopping_cart_outlined, 'কেনার তালিকা', const PurchasesListScreen()),
+            (Icons.calculate_outlined, 'হিসাবের ক্যালকুলেটর', const CalculatorScreen()),
+            (Icons.notifications_active_outlined, 'তাগাদা পাঠাই', const RemindersScreen()),
+            (Icons.star_outline, 'জনপ্রিয় পণ্য', const ProductRankingScreen(popular: true)),
+            (Icons.trending_down, 'কম বিক্রি পণ্য', const ProductRankingScreen(popular: false)),
+            (Icons.flag_outlined, 'ব্যবসার পরিকল্পনা', const PlanScreen()),
           ]) ...[
             Card(
               color: AppColors.card,
@@ -94,11 +103,6 @@ class MorePage extends ConsumerWidget {
                     fontWeight: FontWeight.w700, color: AppColors.secondaryText)),
           ),
           for (final e in [
-            (Icons.calculate_outlined, 'হিসাবের ক্যালকুলেটর'),
-            (Icons.notifications_active_outlined, 'তাগাদা পাঠাই'),
-            (Icons.star_outline, 'জনপ্রিয় পণ্য'),
-            (Icons.trending_down, 'কম বিক্রি পণ্য'),
-            (Icons.flag_outlined, 'ব্যবসার পরিকল্পনা'),
             (Icons.cloud_upload_outlined, 'ডেটা ব্যাকআপ ও পুনরুদ্ধার'),
           ]) ...[
             Soon(
