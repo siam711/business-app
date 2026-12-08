@@ -80,7 +80,7 @@ void main() {
     expect(find.byIcon(Icons.campaign_outlined), findsNothing);
   });
 
-  testWidgets('অসম্পূর্ণ ফিচার আরও পাতায় "শীঘ্রই", চাপলে কিছু খোলে না', (t) async {
+  testWidgets('আরও পাতায় ডেটা ব্যাকআপ আসল স্ক্রিন খোলে, "শীঘ্রই" নেই', (t) async {
     _tall(t);
     await t.pumpWidget(_app());
     await t.pumpAndSettle();
@@ -88,10 +88,11 @@ void main() {
     await t.pumpAndSettle();
     await t.scrollUntilVisible(find.text('ডেটা ব্যাকআপ ও পুনরুদ্ধার'), 300,
         scrollable: find.byType(Scrollable).last);
-    await t.tap(find.text('ডেটা ব্যাকআপ ও পুনরুদ্ধার'), warnIfMissed: false);
+    expect(find.text('শীঘ্রই'), findsNothing);
+    await t.tap(find.text('ডেটা ব্যাকআপ ও পুনরুদ্ধার'));
     await t.pumpAndSettle();
-    expect(find.widgetWithText(AppBar, 'ডেটা ব্যাকআপ ও পুনরুদ্ধার'), findsNothing);
-    expect(find.text('শীঘ্রই'), findsWidgets);
+    expect(find.widgetWithText(AppBar, 'ডেটা ব্যাকআপ ও পুনরুদ্ধার'), findsOneWidget);
+    expect(find.text('এখনই ব্যাকআপ নিন'), findsOneWidget);
   });
 
   testWidgets('বিক্রি করুন ও নতুন কাস্টমার শর্টকাট আসল স্ক্রিন খোলে', (t) async {
