@@ -5,7 +5,10 @@ import '../../../core/errors/app_exception.dart';
 import '../../../core/money/money_format.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_format.dart';
+import '../../../core/share/document_preview_screen.dart';
+import '../../business/application/business_providers.dart';
 import '../application/sales_providers.dart';
+import 'receipt_document.dart';
 
 class SaleDetailScreen extends ConsumerWidget {
   const SaleDetailScreen({super.key, required this.saleId});
@@ -60,7 +63,27 @@ class SaleDetailScreen extends ConsumerWidget {
       );
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('বিক্রির বিস্তারিত')),
+      appBar: AppBar(
+        title: const Text('বিক্রির বিস্তারিত'),
+        actions: [
+          IconButton(
+            tooltip: 'রসিদ শেয়ার',
+            icon: const Icon(Icons.share_outlined),
+            onPressed: () {
+              final name = ref.read(myBusinessProvider).valueOrNull?.name ??
+                  'আমার দোকান';
+              Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => DocumentPreviewScreen(
+                  title: 'রসিদ',
+                  docWidth: ReceiptDocument.width,
+                  fileBase: 'khatazo-receipt-${sale.id.substring(0, 8)}',
+                  document: ReceiptDocument(businessName: name, sale: sale),
+                ),
+              ));
+            },
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

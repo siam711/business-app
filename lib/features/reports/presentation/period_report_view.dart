@@ -28,7 +28,7 @@ class PeriodReportView extends ConsumerWidget {
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            _TotalsGrid(totals: t),
+            ReportTotalsGrid(totals: t),
             if (days > 1) ...[
               const SizedBox(height: 20),
               const Text('দিনভিত্তিক বিক্রি',
@@ -60,8 +60,8 @@ class PeriodReportView extends ConsumerWidget {
   }
 }
 
-class _TotalsGrid extends StatelessWidget {
-  const _TotalsGrid({required this.totals});
+class ReportTotalsGrid extends StatelessWidget {
+  const ReportTotalsGrid({required this.totals});
   final ReportTotals totals;
 
   @override

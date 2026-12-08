@@ -68,6 +68,8 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('৳৫,০০০.০০'), findsOneWidget); // বিক্রি
     expect(find.text('৳৮০০.০০'), findsOneWidget); // লাভ = ১০০০ − ২০০
+    expect(find.text('মাস'), findsOneWidget);
+    expect(find.text('বছর'), findsOneWidget);
     await t.tap(find.text('৭ দিন'));
     await t.pumpAndSettle();
     expect(find.text('দিনভিত্তিক বিক্রি'), findsOneWidget);

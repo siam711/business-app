@@ -37,3 +37,28 @@ final productStatsProvider =
   return ref.watch(reportsRepositoryProvider).watchProductStats(
       since: DateTime(n.year, n.month, n.day - 29));
 });
+
+DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+
+/// নির্দিষ্ট মাস ([firstOfMonth] = ১ তারিখ); চলতি মাস হলে আজ পর্যন্ত।
+final monthReportProvider = StreamProvider.autoDispose
+    .family<List<DayReport>, DateTime>((ref, firstOfMonth) {
+  final today = _dateOnly(DateTime.now());
+  final last = DateTime(firstOfMonth.year, firstOfMonth.month + 1, 0);
+  final to = last.isAfter(today) ? today : last;
+  if (to.isBefore(firstOfMonth)) return Stream.value(const <DayReport>[]);
+  return ref
+      .watch(reportsRepositoryProvider)
+      .watchDays(from: firstOfMonth, to: to);
+});
+
+/// নির্দিষ্ট বছরের ১ জানুয়ারি থেকে ৩১ ডিসেম্বর (চলতি বছর হলে আজ পর্যন্ত)।
+final yearReportProvider =
+    StreamProvider.autoDispose.family<List<DayReport>, int>((ref, year) {
+  final today = _dateOnly(DateTime.now());
+  final last = DateTime(year, 12, 31);
+  final to = last.isAfter(today) ? today : last;
+  final from = DateTime(year, 1, 1);
+  if (to.isBefore(from)) return Stream.value(const <DayReport>[]);
+  return ref.watch(reportsRepositoryProvider).watchDays(from: from, to: to);
+});
