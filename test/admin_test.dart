@@ -153,6 +153,7 @@ void main() {
       currentUserIdProvider.overrideWith((ref) => Stream.value('u1')),
     ]);
     addTearDown(c.dispose);
+    await c.read(currentUserIdProvider.future); // আগে ব্যবহারকারী ঠিক হোক
     expect(await c.read(isAdminProvider.future), isFalse);
   });
 }
