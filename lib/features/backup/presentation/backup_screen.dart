@@ -60,9 +60,19 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     });
     try {
       final msg = await job();
-      if (mounted) setState(() => (_message, _isError) = (msg, false));
+      if (mounted) {
+        setState(() {
+          _message = msg;
+          _isError = false;
+        });
+      }
     } catch (e) {
-      if (mounted) setState(() => (_message, _isError) = (_errText(e), true));
+      if (mounted) {
+        setState(() {
+          _message = _errText(e);
+          _isError = true;
+        });
+      }
     } finally {
       ref.invalidate(cloudBackupInfoProvider);
       if (mounted) setState(() => _busy = false);
