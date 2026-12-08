@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 import '../../../core/errors/app_exception.dart';
 import '../../../core/money/money_format.dart';
@@ -32,7 +33,10 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     if (e is SocketException) {
       return 'ইন্টারনেট নেই। সংযোগ দেখে আবার চেষ্টা করুন।';
     }
-    return 'কাজটি করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।';
+    if (e is PostgrestException) {
+      return 'সার্ভারে সমস্যা হয়েছে (${e.code ?? '-'})। সাপোর্টে জানান।';
+    }
+    return 'কাজটি করা যায়নি। আবার চেষ্টা করুন। সমস্যা থাকলে সাপোর্টে জানান।';
   }
 
   Future<bool> _confirm(String title, String body, String yes) async {
