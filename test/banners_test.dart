@@ -36,7 +36,7 @@ void main() {
       );
 
   double page(WidgetTester t) =>
-      t.widget<PageView>(find.byType(PageView)).controller.page ?? 0;
+      t.widget<PageView>(find.byType(PageView)).controller?.page ?? 0;
 
   testWidgets('একাধিক ব্যানার নিজে নিজে স্লাইড হয় ও ঘুরে প্রথমে ফেরে', (t) async {
     await pump(t, _three);
