@@ -20,7 +20,7 @@ jobs:
           SP=$(printf %s "$KS_PASS" | tr -d '[:space:]'); KP=$(printf %s "$KEY_PASS" | tr -d '[:space:]')
           echo "KEYSTORE_PASSWORD দৈর্ঘ্য: ${#SP}, KEY_PASSWORD দৈর্ঘ্য: ${#KP} (হওয়া উচিত ২৪)"
           keytool -list -keystore "$RUNNER_TEMP/check.jks" -storepass "$SP" > /dev/null 2>&1 && echo "KEYSTORE_PASSWORD ঠিক" || { echo "ভুল: KEYSTORE_PASSWORD মেলেনি"; exit 1; }
-          keytool -keypasswd -keystore "$RUNNER_TEMP/check.jks" -storepass "$SP" -alias khatazo -keypass "$KP" -new "$KP" > /dev/null 2>&1 && echo "KEY_PASSWORD ঠিক" || { echo "ভুল: KEY_PASSWORD মেলেনি"; exit 1; }
+          [ "$SP" = "$KP" ] && echo "KEY_PASSWORD ঠিক (KEYSTORE_PASSWORD-এর সমান)" || { echo "ভুল: KEY_PASSWORD আলাদা"; exit 1; }
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
