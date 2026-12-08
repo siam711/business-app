@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../business/domain/business.dart';
+import '../../backup/presentation/backup_screen.dart';
 import '../../products/presentation/products_screen.dart';
 import '../../purchases/presentation/purchases_list_screen.dart';
 import '../../sales/presentation/sales_list_screen.dart';
@@ -11,7 +12,6 @@ import '../../calculator/presentation/calculator_screen.dart';
 import '../../plan/presentation/plan_screen.dart';
 import '../../reminders/presentation/reminders_screen.dart';
 import '../../reports/presentation/product_ranking_screen.dart';
-import 'widgets/soon.dart';
 
 class MorePage extends ConsumerWidget {
   const MorePage({super.key, required this.business});
@@ -82,6 +82,7 @@ class MorePage extends ConsumerWidget {
             (Icons.star_outline, 'জনপ্রিয় পণ্য', const ProductRankingScreen(popular: true)),
             (Icons.trending_down, 'কম বিক্রি পণ্য', const ProductRankingScreen(popular: false)),
             (Icons.flag_outlined, 'ব্যবসার পরিকল্পনা', const PlanScreen()),
+            (Icons.cloud_upload_outlined, 'ডেটা ব্যাকআপ ও পুনরুদ্ধার', const BackupScreen()),
           ]) ...[
             Card(
               color: AppColors.card,
@@ -92,27 +93,6 @@ class MorePage extends ConsumerWidget {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context)
                     .push(MaterialPageRoute(builder: (_) => e.$3)),
-              ),
-            ),
-            const SizedBox(height: 12),
-          ],
-          const Padding(
-            padding: EdgeInsets.only(bottom: 8),
-            child: Text('শীঘ্রই আসছে',
-                style: TextStyle(
-                    fontWeight: FontWeight.w700, color: AppColors.secondaryText)),
-          ),
-          for (final e in [
-            (Icons.cloud_upload_outlined, 'ডেটা ব্যাকআপ ও পুনরুদ্ধার'),
-          ]) ...[
-            Soon(
-              child: Card(
-                color: AppColors.card,
-                margin: EdgeInsets.zero,
-                child: ListTile(
-                  leading: Icon(e.$1, color: AppColors.darkOrange),
-                  title: Text(e.$2),
-                ),
               ),
             ),
             const SizedBox(height: 12),
