@@ -77,7 +77,7 @@ void main() {
     }
   });
 
-  testWidgets('ব্যানার থাকলে হোমে স্লাইডার দেখায়, নোটিশ-স্ট্রিপ নয়', (t) async {
+  testWidgets('ব্যানার সাদা অংশের ওপরে (শর্টকাটের আগে), নোটিশ-স্ট্রিপও থাকে', (t) async {
     _tall(t);
     await t.pumpWidget(_app(
       notice: const Announcement(id: 'n', title: 'নতুন নোটিশ'),
@@ -88,11 +88,17 @@ void main() {
     ));
     await t.pumpAndSettle();
     expect(find.byType(BannerCarousel), findsOneWidget);
-    expect(find.text('নতুন নোটিশ'), findsNothing);
+    expect(find.text('নতুন নোটিশ'), findsOneWidget);
+    // ক্রম: নোটিশ-স্ট্রিপ → ব্যানার → শর্টকাট
+    final noticeY = t.getTopLeft(find.text('নতুন নোটিশ')).dy;
+    final bannerY = t.getTopLeft(find.byType(BannerCarousel)).dy;
+    final shortcutY = t.getTopLeft(find.text('বিক্রি করুন')).dy;
+    expect(noticeY, lessThan(bannerY));
+    expect(bannerY, lessThan(shortcutY));
     await t.pumpWidget(const SizedBox());
   });
 
-  testWidgets('ব্যানার না থাকলে আগের মতো নোটিশ-স্ট্রিপ', (t) async {
+  testWidgets('ব্যানার না থাকলে শুধু নোটিশ-স্ট্রিপ', (t) async {
     _tall(t);
     await t.pumpWidget(_app(notice: const Announcement(id: 'n', title: 'নতুন নোটিশ')));
     await t.pumpAndSettle();

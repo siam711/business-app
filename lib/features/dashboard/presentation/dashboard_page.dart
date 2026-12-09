@@ -124,13 +124,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
             ),
           ),
           ),
-          if (hasBanners)
-            Container(
-              color: AppColors.primary,
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: BannerCarousel(banners: banners),
-            ),
-          if (!hasBanners && notice != null)
+          if (notice != null)
             InkWell(
               onTap: _showNotice,
               child: Container(
@@ -155,9 +149,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
             ),
           Expanded(
             child: ColoredBox(
-              color: !hasBanners && notice != null
-                  ? AppColors.primarySoft
-                  : AppColors.primary,
+              color: notice != null ? AppColors.primarySoft : AppColors.primary,
               child: Container(
                 decoration: const BoxDecoration(
                   color: Colors.white,
@@ -171,6 +163,11 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                       ListView(
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
                         children: [
+                          if (hasBanners)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 16),
+                              child: BannerCarousel(banners: banners),
+                            ),
                           _Shortcuts(
                             onSell: () => _push(const SaleScreen()),
                             onBuy: () => _push(const PurchaseScreen()),

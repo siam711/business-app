@@ -129,7 +129,7 @@ class _BannerCarouselState extends ConsumerState<BannerCarousel> {
                     width: i == _page ? 16 : 6,
                     height: 6,
                     decoration: BoxDecoration(
-                      color: i == _page ? Colors.white : Colors.white54,
+                      color: i == _page ? AppColors.primary : AppColors.primarySoft,
                       borderRadius: BorderRadius.circular(3),
                     ),
                   ),
