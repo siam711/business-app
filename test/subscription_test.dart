@@ -82,7 +82,7 @@ void main() {
       expect(find.text('আপনি ফ্রি ভার্সনে আছেন'), findsOneWidget);
       expect(find.text('৳৬০.০০'), findsOneWidget);
       expect(find.text('৳১৭০.০০'), findsOneWidget);
-      expect(find.textContaining('০১৭১১১১১১১১১'), findsOneWidget);
+      expect(find.textContaining('০১৭১১১১১১১১'), findsOneWidget);
       expect(find.textContaining('পরে ক্লাউড ব্যাকআপ'), findsNothing); // পেওয়াল চালু অবস্থার লেখা
       expect(find.textContaining('ক্লাউড ব্যাকআপ নেওয়া'), findsOneWidget);
     });
@@ -218,8 +218,8 @@ void main() {
 
     testWidgets('প্ল্যানের দাম বদলানো (টাকা → পয়সা)', (t) async {
       final f = await pumpAdmin(t);
-      await t.scrollUntilVisible(find.textContaining('১ মাস · ৳৬০.০০'), 300, scrollable: find.byType(Scrollable).first);
-      await t.tap(find.textContaining('১ মাস · ৳৬০.০০'));
+      await t.scrollUntilVisible(find.widgetWithText(ListTile, '১ মাস · ৳৬০.০০'), 300, scrollable: find.byType(Scrollable).first);
+      await t.tap(find.widgetWithText(ListTile, '১ মাস · ৳৬০.০০'));
       await t.pumpAndSettle();
       await t.enterText(find.widgetWithText(TextField, 'দাম (টাকা)'), '৫৫');
       await t.tap(find.text('সংরক্ষণ'));

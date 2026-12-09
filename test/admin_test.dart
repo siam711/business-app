@@ -106,6 +106,14 @@ const _png = [
   0x44, 0xAE, 0x42, 0x60, 0x82,
 ];
 
+/// ৬টি ট্যাবে সব দেখা যায় না; আগে দৃশ্যে এনে চাপি।
+Future<void> _tab(WidgetTester t, String name) async {
+  await t.ensureVisible(find.text(name));
+  await t.pumpAndSettle();
+  await t.tap(find.text(name));
+  await t.pumpAndSettle();
+}
+
 void main() {
   Future<FakeAdmin> pump(WidgetTester t) async {
     t.view.physicalSize = const Size(1080, 2400);
@@ -144,7 +152,7 @@ void main() {
 
   testWidgets('নোটিশ: শিরোনাম ছাড়া পাঠানো যায় না, দিলে যায়', (t) async {
     final fake = await pump(t);
-    await t.tap(find.text('নোটিশ'));
+    await _tab(t, 'নোটিশ');
     await t.pumpAndSettle();
     expect(find.text('নতুন সুবিধা'), findsOneWidget);
     await t.tap(find.text('নতুন নোটিশ'));
@@ -162,7 +170,7 @@ void main() {
 
   testWidgets('নোটিশ সুইচ বন্ধ করলে নিষ্ক্রিয় হয়', (t) async {
     final fake = await pump(t);
-    await t.tap(find.text('নোটিশ'));
+    await _tab(t, 'নোটিশ');
     await t.pumpAndSettle();
     await t.tap(find.byType(Switch));
     await t.pumpAndSettle();
@@ -171,7 +179,7 @@ void main() {
 
   testWidgets('সাপোর্ট: উত্তর দিলে সংরক্ষণ হয়', (t) async {
     final fake = await pump(t);
-    await t.tap(find.text('সাপোর্ট'));
+    await _tab(t, 'সাপোর্ট');
     await t.pumpAndSettle();
     expect(find.text('লগইন হচ্ছে না'), findsOneWidget);
     expect(find.textContaining('উত্তর: স্বাগতম'), findsOneWidget);
@@ -186,7 +194,7 @@ void main() {
 
   testWidgets('ব্যানার ট্যাব: তালিকা, সুইচ, ওঠা-নামা, মোছা (নিশ্চিত করে)', (t) async {
     final fake = await pump(t);
-    await t.tap(find.text('ব্যানার'));
+    await _tab(t, 'ব্যানার');
     await t.pumpAndSettle();
     expect(find.text('বিকাশ'), findsOneWidget);
     expect(find.text('ব্যানার ২'), findsOneWidget);
@@ -213,7 +221,7 @@ void main() {
 
   testWidgets('ব্যানার যোগ: ছবি বেছে লিংক দিয়ে যোগ; ভুল লিংকে বন্ধ', (t) async {
     final fake = await pump(t);
-    await t.tap(find.text('ব্যানার'));
+    await _tab(t, 'ব্যানার');
     await t.pumpAndSettle();
     await t.tap(find.text('নতুন ব্যানার'));
     await t.pumpAndSettle();
