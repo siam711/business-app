@@ -8,6 +8,8 @@ import '../../../core/errors/app_exception.dart';
 import '../../../core/money/money_format.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_format.dart';
+import '../../subscription/application/subscription_providers.dart';
+import '../../subscription/presentation/subscription_screen.dart';
 import '../application/backup_providers.dart';
 import '../domain/backup.dart';
 
@@ -32,6 +34,9 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     if (e is AppException) return e.message;
     if (e is SocketException) {
       return 'ইন্টারনেট নেই। সংযোগ দেখে আবার চেষ্টা করুন।';
+    }
+    if (e is PostgrestException && e.code == '42501') {
+      return 'ক্লাউড ব্যাকআপ নিতে সাবস্ক্রিপশন লাগবে। আরও → সাবস্ক্রিপশন দেখুন।';
     }
     if (e is PostgrestException) {
       return 'সার্ভারে সমস্যা হয়েছে (${e.code ?? '-'})। সাপোর্টে জানান।';
@@ -84,6 +89,20 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
   }
 
   Future<void> _backup(BackupInfo? info) async {
+    final sub = ref.read(subscriptionStatusProvider).valueOrNull;
+    if (sub != null && !sub.canUsePaid) {
+      final go = await _confirm(
+        'পেইড সুবিধা',
+        'নতুন ব্যাকআপ নেওয়া সাবস্ক্রিপশনের সুবিধা। আগের ব্যাকআপ থেকে ফিরিয়ে আনা সবসময় চলবে।',
+        'সাবস্ক্রিপশন দেখুন',
+      );
+      if (go && mounted) {
+        await Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const SubscriptionScreen()));
+        ref.invalidate(subscriptionStatusProvider);
+      }
+      return;
+    }
     final ok = await _confirm(
       'ব্যাকআপ নেবেন?',
       info == null
@@ -115,6 +134,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
   @override
   Widget build(BuildContext context) {
     final info = ref.watch(cloudBackupInfoProvider);
+    ref.watch(subscriptionStatusProvider); // আগেই আনা থাকুক, চাপলে দেরি না হয়
     return Scaffold(
       appBar: AppBar(title: const Text('ডেটা ব্যাকআপ ও পুনরুদ্ধার')),
       body: ListView(

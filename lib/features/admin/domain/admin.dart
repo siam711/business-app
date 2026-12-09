@@ -6,11 +6,15 @@ class AdminOverview {
     required this.businesses,
     required this.backups,
     required this.openSupport,
+    this.paid = 0,
+    this.pendingPayments = 0,
   });
   final int users;
   final int businesses;
   final int backups;
   final int openSupport;
+  final int paid;
+  final int pendingPayments;
 }
 
 class AdminUser {
@@ -22,6 +26,7 @@ class AdminUser {
     required this.businessName,
     required this.joinedAt,
     required this.lastBackupAt,
+    this.subscriptionExpiresAt,
   });
   final String id;
   final String? fullName;
@@ -30,6 +35,10 @@ class AdminUser {
   final String? businessName;
   final DateTime joinedAt;
   final DateTime? lastBackupAt;
+  final DateTime? subscriptionExpiresAt;
+
+  bool get subscribed =>
+      subscriptionExpiresAt != null && subscriptionExpiresAt!.isAfter(DateTime.now());
 }
 
 class AdminSupportItem {

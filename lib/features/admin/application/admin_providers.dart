@@ -6,6 +6,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../auth/application/auth_providers.dart';
 import '../data/supabase_admin_repository.dart';
+import '../data/supabase_admin_subscription_repository.dart';
+import '../domain/admin_subscription.dart';
 import '../domain/admin.dart';
 
 final adminRepositoryProvider = Provider<AdminRepository>(
@@ -41,3 +43,12 @@ final bannerImagePickerProvider = Provider<ImagePick>((ref) => () async {
           source: ImageSource.gallery, maxWidth: 1600, imageQuality: 85);
       return f?.readAsBytes();
     });
+
+final adminSubscriptionRepositoryProvider = Provider<AdminSubscriptionRepository>(
+    (ref) => SupabaseAdminSubscriptionRepository(Supabase.instance.client));
+final adminPaymentsProvider = FutureProvider.autoDispose<List<AdminPayment>>(
+    (ref) => ref.watch(adminSubscriptionRepositoryProvider).payments());
+final adminPlansProvider = FutureProvider.autoDispose<List<AdminPlan>>(
+    (ref) => ref.watch(adminSubscriptionRepositoryProvider).plans());
+final adminSettingsProvider = FutureProvider.autoDispose<Map<String, String>>(
+    (ref) => ref.watch(adminSubscriptionRepositoryProvider).settings());

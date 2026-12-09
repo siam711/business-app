@@ -8,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_format.dart';
 import '../../banners/application/banner_providers.dart';
 import '../application/admin_providers.dart';
+import 'admin_subscription_tab.dart';
 import '../domain/admin.dart';
 
 /// অ্যাপের মালিকের নিয়ন্ত্রণ পাতা: সারসংক্ষেপ, ব্যানার, নোটিশ, সাপোর্ট, গ্রাহক।
@@ -17,7 +18,7 @@ class AdminScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return DefaultTabController(
-      length: 5,
+      length: 6,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('অ্যাডমিন'),
@@ -25,6 +26,7 @@ class AdminScreen extends ConsumerWidget {
             isScrollable: true,
             tabs: [
               Tab(text: 'সারসংক্ষেপ'),
+              Tab(text: 'সাবস্ক্রিপশন'),
               Tab(text: 'ব্যানার'),
               Tab(text: 'নোটিশ'),
               Tab(text: 'সাপোর্ট'),
@@ -34,6 +36,7 @@ class AdminScreen extends ConsumerWidget {
         ),
         body: const TabBarView(children: [
           _OverviewTab(),
+          AdminSubscriptionTab(),
           _BannersTab(),
           _NoticesTab(),
           _SupportTab(),
@@ -71,6 +74,8 @@ class _OverviewTab extends ConsumerWidget {
               ('ব্যবসা খুলেছে', d.businesses, Icons.storefront_outlined),
               ('ব্যাকআপ নিয়েছে', d.backups, Icons.cloud_done_outlined),
               ('উত্তরের অপেক্ষায় সাপোর্ট', d.openSupport, Icons.support_agent),
+              ('সাবস্ক্রাইবার (চালু)', d.paid, Icons.workspace_premium_outlined),
+              ('যাচাইয়ের অপেক্ষায় পেমেন্ট', d.pendingPayments, Icons.payments_outlined),
             ])
               Card(
                 color: AppColors.card,
@@ -294,6 +299,47 @@ class _SupportTab extends ConsumerWidget {
 
 class _UsersTab extends ConsumerWidget {
   const _UsersTab();
+
+  Future<void> _grant(BuildContext context, WidgetRef ref, AdminUser u) async {
+    final c = TextEditingController(text: '1');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('${u.fullName ?? u.email ?? 'গ্রাহক'}-কে সাবস্ক্রিপশন দিন'),
+        content: TextField(
+          controller: c,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(
+              labelText: 'কত মাস (বিনামূল্যে)', helperText: 'আগের মেয়াদ থাকলে তার সাথে জোড়া লাগবে'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('বাতিল')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('দিন')),
+        ],
+      ),
+    );
+    final months = int.tryParse(normalizeDigits(c.text));
+    if (ok != true || !context.mounted) return;
+    if (months == null || months < 1 || months > 36) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('মাস ১ থেকে ৩৬-এর মধ্যে দিন')));
+      return;
+    }
+    try {
+      await ref.read(adminSubscriptionRepositoryProvider).grant(u.id, months);
+      ref.invalidate(adminUsersProvider);
+      ref.invalidate(adminOverviewProvider);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('সাবস্ক্রিপশন দেওয়া হয়েছে')));
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('দেওয়া যায়নি। আবার চেষ্টা করুন।')));
+      }
+    }
+  }
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final list = ref.watch(adminUsersProvider);
@@ -309,14 +355,18 @@ class _UsersTab extends ConsumerWidget {
                   Card(
                     color: AppColors.card,
                     child: ListTile(
+                      onTap: () => _grant(context, ref, u),
                       title: Text(u.fullName ?? u.email ?? 'নামহীন',
                           style: const TextStyle(fontWeight: FontWeight.w700)),
                       subtitle: Text(
                           '${u.businessName ?? 'ব্যবসা খোলেনি'}\n'
                           '${u.phone ?? ''} · ${u.email ?? ''}\n'
-                          'যোগ: ${formatDateTimeBn(u.joinedAt)}'),
+                          'যোগ: ${formatDateTimeBn(u.joinedAt)}'
+                          '${u.subscriptionExpiresAt == null ? '' : '\nসাবস্ক্রিপশন: ${formatDateTimeBn(u.subscriptionExpiresAt!)}${u.subscribed ? '' : ' (শেষ)'}'}'),
                       isThreeLine: true,
-                      trailing: Icon(
+                      trailing: u.subscribed
+                          ? const Icon(Icons.workspace_premium, color: AppColors.primary)
+                          : Icon(
                           u.lastBackupAt == null
                               ? Icons.cloud_off_outlined
                               : Icons.cloud_done_outlined,

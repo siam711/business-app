@@ -7,6 +7,7 @@ import '../../business/domain/business.dart';
 import '../../admin/application/admin_providers.dart';
 import '../../admin/presentation/admin_screen.dart';
 import '../../backup/presentation/backup_screen.dart';
+import '../../subscription/presentation/subscription_screen.dart';
 import '../../products/presentation/products_screen.dart';
 import '../../purchases/presentation/purchases_list_screen.dart';
 import '../../sales/presentation/sales_list_screen.dart';
@@ -84,6 +85,7 @@ class MorePage extends ConsumerWidget {
             (Icons.star_outline, 'জনপ্রিয় পণ্য', const ProductRankingScreen(popular: true)),
             (Icons.trending_down, 'কম বিক্রি পণ্য', const ProductRankingScreen(popular: false)),
             (Icons.flag_outlined, 'ব্যবসার পরিকল্পনা', const PlanScreen()),
+            (Icons.workspace_premium_outlined, 'সাবস্ক্রিপশন', const SubscriptionScreen()),
             (Icons.cloud_upload_outlined, 'ডেটা ব্যাকআপ ও পুনরুদ্ধার', const BackupScreen()),
           ]) ...[
             Card(

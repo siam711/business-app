@@ -23,6 +23,8 @@ class SupabaseAdminRepository implements AdminRepository {
       businesses: r['businesses'] as int,
       backups: r['backups'] as int,
       openSupport: r['open_support'] as int,
+      paid: (r['paid'] as int?) ?? 0,
+      pendingPayments: (r['pending_payments'] as int?) ?? 0,
     );
   }
 
@@ -39,6 +41,7 @@ class SupabaseAdminRepository implements AdminRepository {
           businessName: r['business_name'] as String?,
           joinedAt: _dt(r['joined_at']),
           lastBackupAt: _dtn(r['last_backup_at']),
+          subscriptionExpiresAt: _dtn(r['subscription_expires_at']),
         ),
     ];
   }
