@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/storage/local_cache.dart';
 import '../domain/auth_repository.dart';
 
 class SupabaseAuthRepository implements AuthRepository {
@@ -9,11 +10,30 @@ class SupabaseAuthRepository implements AuthRepository {
   final GoTrueClient _auth;
 
   @override
-  String? get currentUserId => _auth.currentUser?.id;
+  String? get currentUserId {
+    final id = _auth.currentUser?.id;
+    if (id != null) {
+      LocalCache.write(_uidKey, id);
+      return id;
+    }
+    // ইন্টারনেট না থাকলে সেশন নতুন করা যায় না; তখন ফোনে রাখা আইডি দিয়ে অফলাইনে চলে।
+    return LocalCache.read(_uidKey);
+  }
+
+  static const _uidKey = 'uid';
 
   @override
-  Stream<String?> userIdChanges() =>
-      _auth.onAuthStateChange.map((e) => e.session?.user.id);
+  Stream<String?> userIdChanges() => _auth.onAuthStateChange
+      .where((e) => e.event == AuthChangeEvent.signedOut || e.session != null)
+      .map((e) {
+    final id = e.session?.user.id;
+    if (id == null) {
+      LocalCache.delete(_uidKey);
+    } else {
+      LocalCache.write(_uidKey, id);
+    }
+    return id;
+  });
 
   @override
   Future<bool> signUp({
@@ -44,7 +64,11 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> signOut() => _auth.signOut();
+  Future<void> signOut() async {
+    LocalCache.delete(_uidKey);
+    LocalCache.delete('business');
+    await _auth.signOut();
+  }
 
   @override
   Future<void> sendResetCode(String email) async {
