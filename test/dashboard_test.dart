@@ -132,7 +132,7 @@ void main() {
     _tall(t);
     await t.pumpWidget(_app());
     await t.pumpAndSettle();
-    await t.tap(find.text('কাস্টমার যোগ করুন'));
+    await t.tap(find.text('নতুন কাস্টমার'));
     await t.pumpAndSettle();
     expect(find.byType(AppBar), findsOneWidget);
   });
@@ -141,7 +141,7 @@ void main() {
     _tall(t);
     await t.pumpWidget(_app());
     await t.pumpAndSettle();
-    await t.tap(find.text('পণ্যের হিসাব'));
+    await t.tap(find.text('স্টক'));
     await t.pumpAndSettle();
     expect(find.textContaining('এখনো কোনো পণ্য নেই'), findsOneWidget);
   });

@@ -386,11 +386,11 @@ class _Shortcuts extends StatelessWidget {
         item('বিক্রি করুন', Icons.sell_outlined, const Color(0xFF27934A), onSell),
         item('পণ্য কিনুন', Icons.shopping_cart_outlined, const Color(0xFFF08A24), onBuy),
         item('টাকা জমা', Icons.savings_outlined, AppColors.primary, onDeposit),
-        item('খরচ যোগ করুন', Icons.receipt_long_outlined, const Color(0xFFD9534F), onExpense),
-        item('নগদ টাকার হিসাব', Icons.account_balance_wallet_outlined, const Color(0xFF2F6FED), onCash),
-        item('পণ্যের হিসাব', Icons.inventory_2_outlined, const Color(0xFF8E5BD6), onProducts),
-        item('কাস্টমার যোগ করুন', Icons.person_add_alt_outlined, const Color(0xFF0F9D9A), onAddCustomer),
-        item('নতুন পণ্য যোগ করুন', Icons.add_box_outlined, const Color(0xFFD99A00), onAddProduct),
+        item('খরচ যোগ', Icons.receipt_long_outlined, const Color(0xFFD9534F), onExpense),
+        item('নগদ টাকা', Icons.account_balance_wallet_outlined, const Color(0xFF2F6FED), onCash),
+        item('স্টক', Icons.inventory_2_outlined, const Color(0xFF8E5BD6), onProducts),
+        item('নতুন কাস্টমার', Icons.person_add_alt_outlined, const Color(0xFF0F9D9A), onAddCustomer),
+        item('পণ্য যোগ', Icons.add_box_outlined, const Color(0xFFD99A00), onAddProduct),
       ],
     );
   }
