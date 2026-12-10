@@ -1,1 +1,29 @@
-{"project_info":{"project_number":"123456789012","project_id":"khatazo-placeholder","storage_bucket":"khatazo-placeholder.appspot.com"},"client":[{"client_info":{"mobilesdk_app_id":"1:123456789012:android:0123456789abcdef","android_client_info":{"package_name":"com.khatazo.business_app"}},"oauth_client":[],"api_key":[{"current_key":"AIzaSyPlaceholderPlaceholderPlaceholder00"}],"services":{"appinvite_service":{"other_platform_oauth_client":[]}}}],"configuration_version":"1"}
+{
+  "project_info": {
+    "project_number": "1012476049093",
+    "project_id": "khatazo",
+    "storage_bucket": "khatazo.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1012476049093:android:cd40c0d3c49e95955862ac",
+        "android_client_info": {
+          "package_name": "com.khatazo.business_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDPxt3rWhLG5RTkSeC7Ogf6y0Ei1jGG1Lw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
