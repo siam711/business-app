@@ -99,8 +99,8 @@ String _pushMessage(PushResult r) {
   if (!r.pushed) return 'ইনবক্সে পাঠানো হয়েছে';
   if (r.devices == 0) return 'ইনবক্সে গেছে, কিন্তু কোনো ফোন এখনো নিবন্ধিত নয়';
   if (r.sent == 0) return 'ইনবক্সে গেছে, কিন্তু ফোনে পৌঁছায়নি';
-  return 'ইনবক্সে গেছে, ${r.sent}টি ফোনে পাঠানো হয়েছে'
-      '${r.failed > 0 ? ' (${r.failed}টি ব্যর্থ)' : ''}';
+  return 'ইনবক্সে গেছে, ${toBanglaDigits('${r.sent}')}টি ফোনে পাঠানো হয়েছে'
+      '${r.failed > 0 ? ' (${toBanglaDigits('${r.failed}')}টি ব্যর্থ)' : ''}';
 }
 
 /// নোটিফিকেশন লিখে পাঠানোর ডায়ালগ। [target] না থাকলে সব গ্রাহককে যায়।
