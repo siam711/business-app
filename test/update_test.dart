@@ -27,6 +27,7 @@ Widget _app(_Fake f, int current) => ProviderScope(
     );
 
 void main() {
+  versionTextTests();
   test('রিলিজ থেকে build ও ডাউনলোড লিংক পড়ে', () {
     final i = parseUpdate({
       'body': 'পরীক্ষামূলক সংস্করণ। build=57',
@@ -55,5 +56,13 @@ void main() {
         _Fake(const UpdateInfo(build: 5, url: 'https://x/a.apk')), 5));
     await t.pumpAndSettle();
     expect(find.text('নতুন আপডেট এসেছে'), findsNothing);
+  });
+}
+
+void versionTextTests() {
+  test('version.txt থেকে সংখ্যা পড়ে', () {
+    expect(parseVersionText('64\n')?.build, 64);
+    expect(parseVersionText('abc'), isNull);
+    expect(parseVersionText(''), isNull);
   });
 }

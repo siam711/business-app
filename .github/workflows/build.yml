@@ -80,5 +80,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp build/app/outputs/flutter-apk/app-release.apk khatazo.apk
+          printf '%s' "${{ github.run_number }}" > version.txt
           gh release delete test-latest --yes --cleanup-tag || true
-          gh release create test-latest khatazo.apk --prerelease --title "Khatazo APK (সর্বশেষ)" --notes "পরীক্ষামূলক সংস্করণ। build=${{ github.run_number }}"
+          gh release create test-latest khatazo.apk version.txt --prerelease --title "Khatazo APK (সর্বশেষ)" --notes "পরীক্ষামূলক সংস্করণ। build=${{ github.run_number }}"
