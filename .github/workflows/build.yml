@@ -38,7 +38,8 @@ jobs:
           grep -n 'android:label' android/app/src/main/AndroidManifest.xml
           cp -r branding/android/mipmap-* android/app/src/main/res/
           # রিলিজ বিল্ডে ইন্টারনেট অনুমতি লাগে (ডিফল্টে শুধু ডিবাগে থাকে)
-          sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <application#' android/app/src/main/AndroidManifest.xml
+          python3 tools/patch_firebase.py
       - run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
       - run: flutter pub get
       - run: dart run build_runner build --delete-conflicting-outputs

@@ -8,6 +8,7 @@ import '../../admin/application/admin_providers.dart';
 import '../../admin/presentation/admin_screen.dart';
 import '../../backup/presentation/backup_screen.dart';
 import '../../privacy/privacy_screen.dart';
+import '../../push/push_service.dart';
 import '../../subscription/presentation/subscription_screen.dart';
 import '../../products/presentation/products_screen.dart';
 import '../../purchases/presentation/purchases_list_screen.dart';
@@ -39,7 +40,10 @@ class MorePage extends ConsumerWidget {
         ],
       ),
     );
-    if (ok == true) await ref.read(authRepositoryProvider).signOut();
+    if (ok == true) {
+      await ref.read(pushServiceProvider).unregister();
+      await ref.read(authRepositoryProvider).signOut();
+    }
   }
 
   @override

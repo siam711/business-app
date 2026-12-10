@@ -89,6 +89,13 @@ class AdminBanner {
   final bool active;
 }
 
+/// নোটিফিকেশন পাঠানোর ফল। [pushFailed] সত্য হলে ইনবক্সে গেছে কিন্তু ফোনে পাঠানো যায়নি।
+class PushResult {
+  const PushResult({this.sent = 0, this.failed = 0, this.devices = 0, this.pushed = false, this.pushFailed = false});
+  final int sent, failed, devices;
+  final bool pushed, pushFailed;
+}
+
 abstract interface class AdminRepository {
   Future<bool> isAdmin();
   Future<AdminOverview> overview();
@@ -98,6 +105,10 @@ abstract interface class AdminRepository {
   Future<List<AdminNotice>> notices();
   Future<void> addNotice(String title, String? body);
   Future<void> setNoticeActive(String id, bool active);
+
+  /// ইনবক্সে বার্তা রাখে; [push] সত্য হলে ফোনেও পাঠায়। [userId] না দিলে সব গ্রাহককে।
+  Future<PushResult> sendNotification(
+      {String? userId, required String title, String? body, required bool push});
   Future<List<AdminBanner>> banners();
   Future<void> addBanner(Uint8List bytes, {String? title, String? link});
   Future<void> setBannerActive(String id, bool active);

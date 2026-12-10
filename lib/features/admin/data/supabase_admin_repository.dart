@@ -86,6 +86,34 @@ class SupabaseAdminRepository implements AdminRepository {
       'admin_add_announcement', params: {'p_title': title, 'p_body': body});
 
   @override
+  Future<PushResult> sendNotification(
+      {String? userId, required String title, String? body, required bool push}) async {
+    final t = title.trim();
+    final b = (body ?? '').trim();
+    if (userId == null) {
+      await _c.rpc('admin_add_announcement', params: {'p_title': t, 'p_body': b});
+    } else {
+      await _c.rpc('admin_send_message',
+          params: {'p_user': userId, 'p_title': t, 'p_body': b});
+    }
+    if (!push) return const PushResult();
+    try {
+      final res = await _c.functions.invoke('send-push',
+          body: {'title': t, 'body': b, if (userId != null) 'user_id': userId});
+      final d = res.data;
+      if (res.status != 200 || d is! Map) return const PushResult(pushFailed: true);
+      return PushResult(
+        sent: (d['sent'] as num?)?.toInt() ?? 0,
+        failed: (d['failed'] as num?)?.toInt() ?? 0,
+        devices: (d['devices'] as num?)?.toInt() ?? 0,
+        pushed: true,
+      );
+    } catch (_) {
+      return const PushResult(pushFailed: true);
+    }
+  }
+
+  @override
   Future<void> setNoticeActive(String id, bool active) => _c.rpc(
       'admin_set_announcement_active',
       params: {'p_id': id, 'p_active': active});

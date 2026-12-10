@@ -70,6 +70,16 @@ class FakeAdmin implements AdminRepository {
   @override
   Future<void> addNotice(String title, String? body) async =>
       added.add((title, body));
+
+  final sentTo = <(String?, String, String?, bool)>[];
+  PushResult pushResult = const PushResult(pushed: true, sent: 2, devices: 2);
+  @override
+  Future<PushResult> sendNotification(
+      {String? userId, required String title, String? body, required bool push}) async {
+    sentTo.add((userId, title, body, push));
+    if (userId == null) added.add((title, body));
+    return push ? pushResult : const PushResult();
+  }
   @override
   Future<void> setNoticeActive(String id, bool a) async => active[id] = a;
 
@@ -166,6 +176,49 @@ void main() {
     await t.tap(find.text('সবাইকে পাঠান'));
     await t.pumpAndSettle();
     expect(fake.added.single.$1, 'ছুটির খবর');
+  });
+
+  testWidgets('নোটিশ: ফোনের সুইচ বন্ধ রাখলে শুধু ইনবক্সে যায়', (t) async {
+    final fake = await pump(t);
+    await _tab(t, 'নোটিশ');
+    await t.tap(find.text('নতুন নোটিশ'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).first, 'শুধু ইনবক্স');
+    await t.tap(find.text('ফোনের নোটিফিকেশনেও পাঠান'));
+    await t.pump();
+    await t.tap(find.text('সবাইকে পাঠান'));
+    await t.pumpAndSettle();
+    expect(fake.sentTo.single, (null, 'শুধু ইনবক্স', '', false));
+    expect(find.text('ইনবক্সে পাঠানো হয়েছে'), findsOneWidget);
+  });
+
+  testWidgets('গ্রাহক চেপে নির্দিষ্ট একজনকে নোটিফিকেশন পাঠানো যায়', (t) async {
+    final fake = await pump(t);
+    await _tab(t, 'গ্রাহক');
+    await t.tap(find.text('রহিম'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('নোটিফিকেশন পাঠান'));
+    await t.pumpAndSettle();
+    expect(find.text('রহিম-কে নোটিফিকেশন'), findsOneWidget);
+    await t.enterText(find.byType(TextField).first, 'আপনার পেমেন্ট পেয়েছি');
+    await t.tap(find.text('পাঠান'));
+    await t.pumpAndSettle();
+    expect(fake.sentTo.single.$1, 'u1');
+    expect(fake.sentTo.single.$2, 'আপনার পেমেন্ট পেয়েছি');
+    expect(fake.sentTo.single.$4, true);
+    expect(find.text('ইনবক্সে গেছে, ২টি ফোনে পাঠানো হয়েছে'), findsOneWidget);
+  });
+
+  testWidgets('ফোন নিবন্ধিত না থাকলে জানায়', (t) async {
+    final fake = await pump(t);
+    fake.pushResult = const PushResult(pushed: true, devices: 0);
+    await _tab(t, 'নোটিশ');
+    await t.tap(find.text('নতুন নোটিশ'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).first, 'খবর');
+    await t.tap(find.text('সবাইকে পাঠান'));
+    await t.pumpAndSettle();
+    expect(find.text('ইনবক্সে গেছে, কিন্তু কোনো ফোন এখনো নিবন্ধিত নয়'), findsOneWidget);
   });
 
   testWidgets('নোটিশ সুইচ বন্ধ করলে নিষ্ক্রিয় হয়', (t) async {

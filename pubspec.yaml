@@ -22,6 +22,8 @@ dependencies:
   cross_file: ^0.3.4
   path_provider: ^2.1.5
   image_picker: ^1.1.2
+  firebase_core: ^3.8.1
+  firebase_messaging: ^15.1.6
 
 dev_dependencies:
   flutter_test:

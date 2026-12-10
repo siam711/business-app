@@ -94,70 +94,99 @@ class _OverviewTab extends ConsumerWidget {
   }
 }
 
+String _pushMessage(PushResult r) {
+  if (r.pushFailed) return 'ইনবক্সে গেছে, কিন্তু ফোনে পাঠানো যায়নি';
+  if (!r.pushed) return 'ইনবক্সে পাঠানো হয়েছে';
+  if (r.devices == 0) return 'ইনবক্সে গেছে, কিন্তু কোনো ফোন এখনো নিবন্ধিত নয়';
+  if (r.sent == 0) return 'ইনবক্সে গেছে, কিন্তু ফোনে পৌঁছায়নি';
+  return 'ইনবক্সে গেছে, ${r.sent}টি ফোনে পাঠানো হয়েছে'
+      '${r.failed > 0 ? ' (${r.failed}টি ব্যর্থ)' : ''}';
+}
+
+/// নোটিফিকেশন লিখে পাঠানোর ডায়ালগ। [target] না থাকলে সব গ্রাহককে যায়।
+Future<void> sendNotificationFlow(BuildContext context, WidgetRef ref,
+    {AdminUser? target}) async {
+  final title = TextEditingController();
+  final body = TextEditingController();
+  var push = true;
+  String? err;
+  final who = target == null
+      ? 'সব গ্রাহক'
+      : (target.fullName ?? target.email ?? 'গ্রাহক');
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setS) => AlertDialog(
+        title: Text(target == null ? 'সবাইকে নোটিফিকেশন' : '$who-কে নোটিফিকেশন'),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+              controller: title,
+              maxLength: 120,
+              decoration: InputDecoration(labelText: 'শিরোনাম', errorText: err),
+            ),
+            TextField(
+              controller: body,
+              maxLength: 1000,
+              maxLines: 4,
+              decoration: const InputDecoration(labelText: 'বিস্তারিত (ঐচ্ছিক)'),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('ফোনের নোটিফিকেশনেও পাঠান'),
+              subtitle: const Text('অ্যাপ বন্ধ থাকলেও ফোনে আসবে'),
+              value: push,
+              onChanged: (v) => setS(() => push = v),
+            ),
+            Text(
+                target == null
+                    ? 'পাঠালে সব গ্রাহকের ইনবক্সে যাবে।'
+                    : 'পাঠালে শুধু এই গ্রাহকের ইনবক্সে যাবে।',
+                style: const TextStyle(color: AppColors.secondaryText)),
+          ]),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('বাতিল')),
+          FilledButton(
+            onPressed: () {
+              if (title.text.trim().isEmpty) {
+                setS(() => err = 'শিরোনাম লিখুন');
+                return;
+              }
+              Navigator.pop(ctx, true);
+            },
+            child: Text(target == null ? 'সবাইকে পাঠান' : 'পাঠান'),
+          ),
+        ],
+      ),
+    ),
+  );
+  final t = title.text;
+  final b = body.text;
+  if (ok != true) return;
+  try {
+    final r = await ref.read(adminRepositoryProvider).sendNotification(
+        userId: target?.id, title: t.trim(), body: b.trim(), push: push);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_pushMessage(r))));
+    }
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('পাঠানো যায়নি। আবার চেষ্টা করুন।')));
+    }
+  }
+}
+
 class _NoticesTab extends ConsumerWidget {
   const _NoticesTab();
 
   Future<void> _add(BuildContext context, WidgetRef ref) async {
-    final title = TextEditingController();
-    final body = TextEditingController();
-    String? err;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setS) => AlertDialog(
-          title: const Text('নতুন নোটিশ'),
-          content: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              TextField(
-                controller: title,
-                maxLength: 120,
-                decoration: InputDecoration(
-                    labelText: 'শিরোনাম', errorText: err),
-              ),
-              TextField(
-                controller: body,
-                maxLength: 1000,
-                maxLines: 4,
-                decoration: const InputDecoration(labelText: 'বিস্তারিত (ঐচ্ছিক)'),
-              ),
-              const Text('পাঠালে সব গ্রাহকের অ্যাপে দেখা যাবে।',
-                  style: TextStyle(color: AppColors.secondaryText)),
-            ]),
-          ),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('বাতিল')),
-            FilledButton(
-              onPressed: () {
-                if (title.text.trim().isEmpty) {
-                  setS(() => err = 'শিরোনাম লিখুন');
-                  return;
-                }
-                Navigator.pop(ctx, true);
-              },
-              child: const Text('সবাইকে পাঠান'),
-            ),
-          ],
-        ),
-      ),
-    );
-    final t = title.text;
-    final b = body.text;
-    if (ok != true) return;
-    try {
-      await ref.read(adminRepositoryProvider).addNotice(t.trim(), b.trim());
-      ref.invalidate(adminNoticesProvider);
-      if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('নোটিশ পাঠানো হয়েছে')));
-      }
-    } catch (_) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('পাঠানো যায়নি। আবার চেষ্টা করুন।')));
-      }
-    }
+    await sendNotificationFlow(context, ref, target: null);
+    ref.invalidate(adminNoticesProvider);
   }
 
   @override
@@ -300,6 +329,36 @@ class _SupportTab extends ConsumerWidget {
 class _UsersTab extends ConsumerWidget {
   const _UsersTab();
 
+  Future<void> _choose(BuildContext context, WidgetRef ref, AdminUser u) async {
+    final pick = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+            title: Text(u.fullName ?? u.email ?? 'গ্রাহক',
+                style: const TextStyle(fontWeight: FontWeight.w700)),
+          ),
+          ListTile(
+            leading: const Icon(Icons.notifications_active_outlined),
+            title: const Text('নোটিফিকেশন পাঠান'),
+            onTap: () => Navigator.pop(ctx, 'notify'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.workspace_premium_outlined),
+            title: const Text('সাবস্ক্রিপশন দিন'),
+            onTap: () => Navigator.pop(ctx, 'grant'),
+          ),
+        ]),
+      ),
+    );
+    if (!context.mounted || pick == null) return;
+    if (pick == 'notify') {
+      await sendNotificationFlow(context, ref, target: u);
+    } else {
+      await _grant(context, ref, u);
+    }
+  }
+
   Future<void> _grant(BuildContext context, WidgetRef ref, AdminUser u) async {
     final c = TextEditingController(text: '1');
     final ok = await showDialog<bool>(
@@ -355,7 +414,7 @@ class _UsersTab extends ConsumerWidget {
                   Card(
                     color: AppColors.card,
                     child: ListTile(
-                      onTap: () => _grant(context, ref, u),
+                      onTap: () => _choose(context, ref, u),
                       title: Text(u.fullName ?? u.email ?? 'নামহীন',
                           style: const TextStyle(fontWeight: FontWeight.w700)),
                       subtitle: Text(
