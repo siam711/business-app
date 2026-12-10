@@ -5,6 +5,10 @@ import '../../../core/errors/app_exception.dart';
 import '../../../core/money/money_format.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_format.dart';
+import '../../business/application/business_providers.dart';
+import '../../reminders/application/reminder_providers.dart';
+import '../../reminders/domain/reminder_message.dart';
+import '../../reminders/domain/txn_sms.dart';
 import '../application/party_providers.dart';
 import '../domain/party.dart';
 import 'party_amount_dialog.dart';
@@ -35,11 +39,30 @@ class PartyDetailScreen extends ConsumerWidget {
       textRequired: false,
     );
     if (r == null || !c.mounted) return;
+    final messenger = ScaffoldMessenger.of(c);
+    final opener = ref.read(urlOpenerProvider);
+    final smsOn = ref.read(smsPromptEnabledProvider);
+    final bizName = ref.read(myBusinessProvider).valueOrNull?.name ?? 'আমাদের দোকান';
     await _run(c, () async {
       await ref
           .read(partyRepositoryProvider)
           .recordPayment(p.id, amountPaisa: r.paisa, note: r.text);
-      if (c.mounted) _toast(c, 'সংরক্ষণ হয়েছে');
+      if (isCustomer && smsOn && normalizeBdPhone(p.phone) != null) {
+        offerCustomerSms(
+          messenger: messenger,
+          open: opener,
+          enabled: smsOn,
+          phone: p.phone,
+          message: paymentSms(
+            name: p.name,
+            business: bizName,
+            amountPaisa: r.paisa,
+            balanceAfterPaisa: p.balancePaisa - r.paisa,
+          ),
+        );
+      } else if (c.mounted) {
+        _toast(c, 'সংরক্ষণ হয়েছে');
+      }
     });
   }
 

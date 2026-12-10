@@ -9,6 +9,7 @@ import '../../parties/application/party_providers.dart';
 import '../../parties/domain/party.dart';
 import '../application/reminder_providers.dart';
 import '../domain/reminder_message.dart';
+import '../domain/txn_sms.dart';
 
 /// যাদের কাছে টাকা পাওনা তাদের তাগাদার বার্তা তৈরি করে SMS/WhatsApp অ্যাপ খুলে দেয়।
 /// পাঠানো হয় আপনার নিজের ফোন থেকে, "পাঠান" বোতাম আপনাকেই চাপতে হবে।
@@ -21,7 +22,19 @@ class RemindersScreen extends ConsumerWidget {
     final bizName = ref.watch(myBusinessProvider).valueOrNull?.name ?? 'আমাদের দোকান';
     return Scaffold(
       appBar: AppBar(title: const Text('তাগাদা পাঠাই')),
-      body: parties.when(
+      body: Column(children: [
+        SwitchListTile(
+          title: const Text('লেনদেনের পর কাস্টমারকে SMS-এর অপশন দেখাও'),
+          subtitle: const Text(
+              'বিক্রি বা টাকা পাওয়ার পর "কাস্টমারকে SMS" বোতাম আসবে। SMS যাবে আপনার ফোনের মেসেজ অ্যাপ থেকে, "পাঠান" আপনি চাপবেন। SIM-এর খরচ লাগতে পারে।'),
+          value: ref.watch(smsPromptEnabledProvider),
+          onChanged: (v) {
+            SmsPrefs.enabled = v;
+            ref.read(smsPromptEnabledProvider.notifier).state = v;
+          },
+        ),
+        const Divider(height: 1),
+        Expanded(child: parties.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, __) => const Center(child: Text('লোড করা যায়নি')),
         data: (all) {
@@ -63,7 +76,8 @@ class RemindersScreen extends ConsumerWidget {
             ],
           );
         },
-      ),
+      )),
+      ]),
     );
   }
 }

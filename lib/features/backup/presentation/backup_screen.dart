@@ -10,6 +10,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_format.dart';
 import '../../subscription/application/subscription_providers.dart';
 import '../../subscription/presentation/subscription_screen.dart';
+import '../application/auto_backup.dart';
 import '../application/backup_providers.dart';
 import '../domain/backup.dart';
 
@@ -203,12 +204,28 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
             icon: const Icon(Icons.cloud_download_outlined),
             label: const Text('ব্যাকআপ থেকে ফিরিয়ে আনুন'),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 12),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('অটো ব্যাকআপ (প্রতিদিন একবার)'),
+            subtitle: Text(
+              AutoBackupPrefs.lastOk == null
+                  ? 'অ্যাপ খুললে ইন্টারনেট থাকলে নিজে থেকে ব্যাকআপ নেবে।'
+                  : 'শেষ অটো ব্যাকআপ: ${formatDateTimeBn(AutoBackupPrefs.lastOk!)}',
+            ),
+            value: ref.watch(autoBackupEnabledProvider),
+            onChanged: (v) {
+              AutoBackupPrefs.enabled = v;
+              ref.read(autoBackupEnabledProvider.notifier).state = v;
+            },
+          ),
+          const SizedBox(height: 8),
           const Text(
             'কীভাবে কাজ করে\n'
             '• ব্যাকআপ নিলে আপনার সব হিসাব আপনার অ্যাকাউন্টে নিরাপদে জমা থাকে; অন্য কেউ দেখতে পায় না।\n'
             '• ফোন হারালে বা বদলালে নতুন ফোনে একই ইমেইল-পাসওয়ার্ডে লগইন করে "ফিরিয়ে আনুন" চাপুন।\n'
-            '• নতুন ব্যাকআপ আগেরটা বদলে দেয়। মাঝেমধ্যে নিজে ব্যাকআপ নিয়ে রাখুন।',
+            '• নতুন ব্যাকআপ আগেরটা বদলে দেয়।\n'
+            '• অটো ব্যাকআপ চালু থাকলে দিনে একবার, ইন্টারনেট থাকলে, নিজে থেকে নেয়। নতুন ফোনে কম হিসাব নিয়ে ভালো ব্যাকআপ ঢাকা পড়ে না।',
             style: TextStyle(color: AppColors.secondaryText, height: 1.5),
           ),
         ],

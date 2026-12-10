@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'fakes/fake_notices_support.dart';
 import 'fakes/fake_reports.dart';
 import 'fakes/fake_party_repository.dart';
+import 'package:business_app/features/backup/application/auto_backup.dart';
 import 'package:business_app/features/splash/splash_gate.dart';
 import 'fakes/fake_sales_cash.dart';
 import 'fakes/fakes.dart';
@@ -26,6 +27,7 @@ Widget _app(FakeAuthRepository auth, FakeBusinessRepository biz,
     ProviderScope(
       overrides: [
         splashDurationProvider.overrideWithValue(Duration.zero),
+        autoBackupDelayProvider.overrideWithValue(Duration.zero),
         authRepositoryProvider.overrideWithValue(auth),
         businessRepositoryProvider.overrideWithValue(biz),
         profileRepositoryProvider

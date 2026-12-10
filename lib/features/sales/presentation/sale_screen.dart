@@ -6,10 +6,14 @@ import '../../../core/errors/app_exception.dart';
 import '../../../core/money/money_format.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_input.dart';
+import '../../business/application/business_providers.dart';
 import '../../parties/application/party_providers.dart';
 import '../../parties/domain/party.dart';
 import '../../products/application/product_providers.dart';
 import '../../products/domain/product.dart';
+import '../../reminders/application/reminder_providers.dart';
+import '../../reminders/domain/reminder_message.dart';
+import '../../reminders/domain/txn_sms.dart';
 import '../application/sales_providers.dart';
 import '../domain/sale.dart';
 
@@ -156,6 +160,10 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
       _serverError = null;
     });
     final messenger = ScaffoldMessenger.of(context);
+    final opener = ref.read(urlOpenerProvider);
+    final smsOn = ref.read(smsPromptEnabledProvider);
+    final bizName = ref.read(myBusinessProvider).valueOrNull?.name ?? 'আমাদের দোকান';
+    final cust = _customer;
     try {
       await ref.read(salesRepositoryProvider).confirmSale(
             partyId: _customer?.id,
@@ -169,7 +177,24 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
             ],
             paidPaisa: paid,
           );
-      messenger.showSnackBar(const SnackBar(content: Text('বিক্রি সংরক্ষণ হয়েছে')));
+      if (cust != null && cust.phone != null) {
+        offerCustomerSms(
+          messenger: messenger,
+          open: opener,
+          enabled: smsOn,
+          phone: cust.phone,
+          message: saleSms(
+            name: cust.name,
+            business: bizName,
+            totalPaisa: _total,
+            paidPaisa: paid,
+            balanceAfterPaisa: cust.balancePaisa + due,
+          ),
+        );
+      }
+      if (cust == null || cust.phone == null || !smsOn || normalizeBdPhone(cust.phone) == null) {
+        messenger.showSnackBar(const SnackBar(content: Text('বিক্রি সংরক্ষণ হয়েছে')));
+      }
       if (mounted) Navigator.of(context).pop();
     } on AppException catch (e) {
       if (mounted) setState(() => _serverError = e.message);
