@@ -165,7 +165,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                         children: [
                           if (hasBanners)
                             Padding(
-                              padding: const EdgeInsets.only(bottom: 16),
+                              padding: const EdgeInsets.only(bottom: 4),
                               child: BannerCarousel(banners: banners),
                             ),
                           _Shortcuts(
@@ -358,14 +358,16 @@ class _Shortcuts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget item(String label, IconData icon, VoidCallback onTap) => InkWell(
+    Widget item(String label, IconData icon, Color color, VoidCallback onTap) =>
+        InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: onTap,
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisAlignment: MainAxisAlignment.start,
             children: [
-              Icon(icon, size: 34, color: AppColors.primary),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
+              Icon(icon, size: 30, color: color),
+              const SizedBox(height: 6),
               Text(label,
                   textAlign: TextAlign.center,
                   maxLines: 2,
@@ -377,18 +379,18 @@ class _Shortcuts extends StatelessWidget {
       crossAxisCount: 4,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 8,
+      mainAxisSpacing: 2,
       crossAxisSpacing: 4,
-      childAspectRatio: 0.95,
+      childAspectRatio: 1.05,
       children: [
-        item('বিক্রি করুন', Icons.sell_outlined, onSell),
-        item('পণ্য কিনুন', Icons.shopping_cart_outlined, onBuy),
-        item('টাকা জমা', Icons.savings_outlined, onDeposit),
-        item('খরচ যোগ করুন', Icons.receipt_long_outlined, onExpense),
-        item('নগদ টাকার হিসাব', Icons.account_balance_wallet_outlined, onCash),
-        item('পণ্যের হিসাব', Icons.inventory_2_outlined, onProducts),
-        item('কাস্টমার যোগ করুন', Icons.person_add_alt_outlined, onAddCustomer),
-        item('নতুন পণ্য যোগ করুন', Icons.add_box_outlined, onAddProduct),
+        item('বিক্রি করুন', Icons.sell_outlined, const Color(0xFF27934A), onSell),
+        item('পণ্য কিনুন', Icons.shopping_cart_outlined, const Color(0xFFF08A24), onBuy),
+        item('টাকা জমা', Icons.savings_outlined, AppColors.primary, onDeposit),
+        item('খরচ যোগ করুন', Icons.receipt_long_outlined, const Color(0xFFD9534F), onExpense),
+        item('নগদ টাকার হিসাব', Icons.account_balance_wallet_outlined, const Color(0xFF2F6FED), onCash),
+        item('পণ্যের হিসাব', Icons.inventory_2_outlined, const Color(0xFF8E5BD6), onProducts),
+        item('কাস্টমার যোগ করুন', Icons.person_add_alt_outlined, const Color(0xFF0F9D9A), onAddCustomer),
+        item('নতুন পণ্য যোগ করুন', Icons.add_box_outlined, const Color(0xFFD99A00), onAddProduct),
       ],
     );
   }
