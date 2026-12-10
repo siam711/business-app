@@ -53,13 +53,17 @@ class SplashView extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
-        child: Column(
+        child: SizedBox(
+          width: double.infinity,
+          child: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             const Spacer(flex: 5),
-            Image.asset('assets/images/logo.png', width: 120, height: 120),
+            Image.asset('assets/images/logo.png', width: 130, height: 130),
             const SizedBox(height: 14),
             const Text(
               'Khatazo',
+              textAlign: TextAlign.center,
               style: TextStyle(
                 color: AppColors.primary,
                 fontSize: 34,
@@ -70,6 +74,7 @@ class SplashView extends StatelessWidget {
             const SizedBox(height: 6),
             const Text(
               'দোকানের হিসাব এখন ফোনে',
+              textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.secondaryText, fontSize: 15),
             ),
             const Spacer(flex: 5),
@@ -97,6 +102,7 @@ class SplashView extends StatelessWidget {
             ),
             const SizedBox(height: 36),
           ],
+          ),
         ),
       ),
     );
