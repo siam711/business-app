@@ -10,7 +10,10 @@ import '../application/business_providers.dart';
 import '../domain/business.dart';
 
 class BusinessSetupScreen extends ConsumerStatefulWidget {
-  const BusinessSetupScreen({super.key});
+  const BusinessSetupScreen({super.key, this.additional = false});
+
+  /// true হলে আগের ব্যবসার পাশে নতুন ব্যবসা যোগ হচ্ছে: লগআউট নেই, শেষে ব্যবসাটি ফেরত দিয়ে পাতা বন্ধ।
+  final bool additional;
 
   @override
   ConsumerState<BusinessSetupScreen> createState() =>
@@ -77,13 +80,14 @@ class _BusinessSetupScreenState extends ConsumerState<BusinessSetupScreen> {
     });
     try {
       final address = _address.text.trim();
-      await ref.read(businessRepositoryProvider).create(
+      final created = await ref.read(businessRepositoryProvider).create(
             ownerName: _ownerName.text.trim(),
             name: _name.text.trim(),
             type: _type!,
             address: address.isEmpty ? null : address,
           );
-      ref.invalidate(myBusinessProvider);
+      ref.invalidate(myBusinessesProvider);
+      if (widget.additional && mounted) Navigator.of(context).pop(created);
     } on AppException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {
@@ -98,8 +102,9 @@ class _BusinessSetupScreenState extends ConsumerState<BusinessSetupScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('ব্যবসা সেটআপ'),
+        title: Text(widget.additional ? 'নতুন ব্যবসা' : 'ব্যবসা সেটআপ'),
         actions: [
+          if (!widget.additional)
           TextButton(
             onPressed:
                 _busy ? null : () => ref.read(authRepositoryProvider).signOut(),

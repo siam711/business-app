@@ -21,6 +21,7 @@ class AppGate extends ConsumerWidget {
 
     final business = ref.watch(myBusinessProvider);
     return business.when(
+      skipLoadingOnReload: true,
       loading: () => const _Loading(),
       error: (e, _) => Scaffold(
         body: Center(
@@ -32,7 +33,7 @@ class AppGate extends ConsumerWidget {
                 Text('$e', textAlign: TextAlign.center),
                 const SizedBox(height: 12),
                 FilledButton(
-                  onPressed: () => ref.invalidate(myBusinessProvider),
+                  onPressed: () => ref.invalidate(myBusinessesProvider),
                   child: const Text('আবার চেষ্টা করুন'),
                 ),
               ],

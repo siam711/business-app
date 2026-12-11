@@ -9,6 +9,7 @@ import '../../banners/presentation/banner_carousel.dart';
 import '../../announcements/presentation/notifications_screen.dart';
 import '../../support/presentation/support_screen.dart';
 import '../../business/domain/business.dart';
+import '../../business/presentation/business_switcher_sheet.dart';
 import '../../cash/application/cash_providers.dart';
 import '../../cash/domain/cash_txn.dart';
 import '../../cash/presentation/cash_book_screen.dart';
@@ -105,7 +106,12 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                   Expanded(
                     child: Align(
                       alignment: Alignment.centerLeft,
-                      child: _BusinessPill(business: widget.business),
+                      child: GestureDetector(
+                        key: const Key('businessPill'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => showBusinessSwitcher(context),
+                        child: _BusinessPill(business: widget.business),
+                      ),
                     ),
                   ),
                   _HeaderIcon(
@@ -316,13 +322,15 @@ class _BusinessPill extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 220),
+                constraints: const BoxConstraints(maxWidth: 200),
                 child: Text(name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                         fontSize: 16, fontWeight: FontWeight.w600)),
               ),
+              const SizedBox(width: 4),
+              const Icon(Icons.keyboard_arrow_down, size: 22),
             ],
           ),
         ),

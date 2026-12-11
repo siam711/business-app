@@ -67,6 +67,7 @@ class SupabaseAuthRepository implements AuthRepository {
   Future<void> signOut() async {
     LocalCache.delete(_uidKey);
     LocalCache.delete('business');
+    LocalCache.delete('business_selected');
     await _auth.signOut();
   }
 

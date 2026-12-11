@@ -6,13 +6,10 @@ set test.uid = '00000000-0000-0000-0000-00000000000a';
 insert into public.businesses (owner_name, name, business_type)
   values ('আলী', 'আলীর দোকান', 'grocery');
 
--- একই অ্যাকাউন্টে দ্বিতীয় ব্যবসা নিষিদ্ধ
+-- দ্বিতীয় ব্যবসা এখন চলে (সর্বোচ্চ সীমা multi_business_test-এ)
+insert into public.businesses (owner_name, name, business_type)
+  values ('আলী', 'দ্বিতীয়', 'retail');
 do $$ begin
-  begin
-    insert into public.businesses (owner_name, name, business_type)
-      values ('আলী', 'দ্বিতীয়', 'retail');
-    raise exception 'second business allowed';
-  exception when unique_violation then null; end;
   begin
     insert into public.businesses (owner_name, name, business_type)
       values ('আলী', 'x', 'invalid');
@@ -46,7 +43,8 @@ do $$ begin
     update public.businesses set owner_id = '00000000-0000-0000-0000-00000000000b';
     raise exception 'owner change allowed';
   exception when insufficient_privilege then null; end;
-  assert (select name from public.businesses) = 'আলীর দোকান', 'A data lost';
+  assert (select count(*) from public.businesses where name = 'আলীর দোকান') = 1, 'A data lost';
+  assert (select count(*) from public.businesses) = 2, 'A second business lost';
 end $$;
 
 reset role; set role anon;

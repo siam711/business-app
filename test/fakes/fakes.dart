@@ -71,12 +71,16 @@ class FakeAuthRepository implements AuthRepository {
 }
 
 class FakeBusinessRepository implements BusinessRepository {
-  FakeBusinessRepository([this.stored]);
-  Business? stored;
+  FakeBusinessRepository([Business? stored]) {
+    if (stored != null) all.add(stored);
+  }
+  final List<Business> all = [];
   int createCalls = 0;
 
+  Business? get stored => all.isEmpty ? null : all.first;
+
   @override
-  Future<Business?> fetchMine() async => stored;
+  Future<List<Business>> fetchAll() async => List.of(all);
 
   @override
   Future<Business> create({
@@ -86,13 +90,27 @@ class FakeBusinessRepository implements BusinessRepository {
     String? address,
   }) async {
     createCalls++;
-    return stored = Business(
-      id: 'b1',
+    if (all.length >= maxBusinesses) {
+      throw const AppException('সর্বোচ্চ ৫টি ব্যবসা খোলা যায়।');
+    }
+    final b = Business(
+      id: 'b${all.length + 1}',
       ownerName: ownerName,
       name: name,
       type: type,
       address: address,
     );
+    all.add(b);
+    return b;
+  }
+
+  @override
+  Future<Business> update(String id,
+      {required String name, String? address}) async {
+    final i = all.indexWhere((b) => b.id == id);
+    final o = all[i];
+    return all[i] = Business(
+        id: o.id, ownerName: o.ownerName, name: name, type: o.type, address: address);
   }
 }
 

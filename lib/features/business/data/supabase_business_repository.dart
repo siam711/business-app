@@ -19,14 +19,36 @@ class SupabaseBusinessRepository implements BusinessRepository {
       );
 
   @override
-  Future<Business?> fetchMine() async {
+  Future<List<Business>> fetchAll() async {
     try {
-      final row = await _client.from('businesses').select().maybeSingle();
-      return row == null ? null : _fromRow(row);
+      final rows = await _client.from('businesses').select().order('created_at');
+      return [for (final r in rows) _fromRow(r)];
     } on SocketException {
       throw const AppException('ইন্টারনেট নেই। সংযোগ দেখে আবার চেষ্টা করুন।');
     } on PostgrestException {
       throw const AppException('ব্যবসার তথ্য আনা যায়নি। আবার চেষ্টা করুন।');
+    }
+  }
+
+  @override
+  Future<Business> update(String id,
+      {required String name, String? address}) async {
+    try {
+      final row = await _client
+          .from('businesses')
+          .update({
+            'name': name,
+            'address': address,
+            'updated_at': DateTime.now().toUtc().toIso8601String(),
+          })
+          .eq('id', id)
+          .select()
+          .single();
+      return _fromRow(row);
+    } on SocketException {
+      throw const AppException('ইন্টারনেট নেই। সংযোগ দেখে আবার চেষ্টা করুন।');
+    } on PostgrestException {
+      throw const AppException('তথ্য বদলানো যায়নি। আবার চেষ্টা করুন।');
     }
   }
 
@@ -52,8 +74,8 @@ class SupabaseBusinessRepository implements BusinessRepository {
     } on SocketException {
       throw const AppException('ইন্টারনেট নেই। সংযোগ দেখে আবার চেষ্টা করুন।');
     } on PostgrestException catch (e) {
-      if (e.code == '23505') {
-        throw const AppException('এই অ্যাকাউন্টে ব্যবসা আগেই খোলা আছে।');
+      if (e.code == '54000') {
+        throw const AppException('সর্বোচ্চ ৫টি ব্যবসা খোলা যায়।');
       }
       throw const AppException('ব্যবসা সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।');
     }

@@ -14,11 +14,19 @@ class _Repo implements BusinessRepository {
   _Repo(this.online);
   bool online;
   @override
-  Future<Business?> fetchMine() async {
+  Future<List<Business>> fetchAll() async {
     if (!online) throw Exception('offline');
-    return const Business(
-        id: 'b1', ownerName: 'রহিম', name: 'রহিম স্টোর', type: BusinessType.grocery);
+    return const [
+      Business(
+          id: 'b1', ownerName: 'রহিম', name: 'রহিম স্টোর', type: BusinessType.grocery),
+      Business(
+          id: 'b2', ownerName: 'রহিম', name: 'রহিম ফার্মেসি', type: BusinessType.pharmacy),
+    ];
   }
+
+  @override
+  Future<Business> update(String id, {required String name, String? address}) =>
+      throw UnimplementedError();
 
   @override
   Future<Business> create({
@@ -44,12 +52,16 @@ void main() {
   test('ক্যাশ লিখে পড়া যায়, অন্য ব্যবহারকারীর জন্য নয়', () {
     const b = Business(
         id: 'b1', ownerName: 'রহিম', name: 'রহিম স্টোর', type: BusinessType.pharmacy);
-    BusinessCache.save('u1', b);
-    expect(BusinessCache.load('u1')?.name, 'রহিম স্টোর');
-    expect(BusinessCache.load('u1')?.type, BusinessType.pharmacy);
-    expect(BusinessCache.load('u2'), isNull);
+    BusinessCache.saveAll('u1', [b]);
+    expect(BusinessCache.loadAll('u1').single.name, 'রহিম স্টোর');
+    expect(BusinessCache.loadAll('u1').single.type, BusinessType.pharmacy);
+    expect(BusinessCache.loadAll('u2'), isEmpty);
+    BusinessCache.saveSelected('u1', 'b1');
+    expect(BusinessCache.loadSelected('u1'), 'b1');
+    expect(BusinessCache.loadSelected('u2'), isNull);
     BusinessCache.clear();
-    expect(BusinessCache.load('u1'), isNull);
+    expect(BusinessCache.loadAll('u1'), isEmpty);
+    expect(BusinessCache.loadSelected('u1'), isNull);
   });
 
   test('ইন্টারনেট না থাকলেও আগে দেখা ব্যবসা দিয়ে অ্যাপ খোলে', () async {
@@ -63,8 +75,9 @@ void main() {
     expect((await c.read(myBusinessProvider.future))?.name, 'রহিম স্টোর');
 
     repo.online = false;
-    c.invalidate(myBusinessProvider);
+    c.invalidate(myBusinessesProvider);
     expect((await c.read(myBusinessProvider.future))?.name, 'রহিম স্টোর');
+    expect((await c.read(myBusinessesProvider.future)).length, 2);
   });
 
   test('আগে কখনো না দেখা থাকলে অফলাইনে ত্রুটি আসে', () async {
@@ -75,5 +88,35 @@ void main() {
     addTearDown(c.dispose);
     await c.read(currentUserIdProvider.future);
     await expectLater(c.read(myBusinessProvider.future), throwsException);
+  });
+
+  test('বাছা ব্যবসা মনে থাকে, অফলাইনেও সেটাই খোলে', () async {
+    final repo = _Repo(true);
+    final c = ProviderContainer(overrides: [
+      businessRepositoryProvider.overrideWithValue(repo),
+      currentUserIdProvider.overrideWith((ref) => Stream.value('u1')),
+    ]);
+    addTearDown(c.dispose);
+    await c.read(currentUserIdProvider.future);
+    expect((await c.read(myBusinessProvider.future))?.id, 'b1'); // প্রাইমারি
+
+    BusinessCache.saveSelected('u1', 'b2');
+    c.invalidate(selectedBusinessIdProvider);
+    expect((await c.read(myBusinessProvider.future))?.name, 'রহিম ফার্মেসি');
+
+    repo.online = false;
+    c.invalidate(myBusinessesProvider);
+    expect((await c.read(myBusinessProvider.future))?.id, 'b2');
+  });
+
+  test('বাছা ব্যবসা আর না থাকলে প্রথমটি খোলে', () async {
+    BusinessCache.saveSelected('u1', 'gone');
+    final c = ProviderContainer(overrides: [
+      businessRepositoryProvider.overrideWithValue(_Repo(true)),
+      currentUserIdProvider.overrideWith((ref) => Stream.value('u1')),
+    ]);
+    addTearDown(c.dispose);
+    await c.read(currentUserIdProvider.future);
+    expect((await c.read(myBusinessProvider.future))?.id, 'b1');
   });
 }
