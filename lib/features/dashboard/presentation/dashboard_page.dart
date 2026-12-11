@@ -99,7 +99,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
             child: SafeArea(
             bottom: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+              padding: const EdgeInsets.fromLTRB(14, 6, 10, 8),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -120,7 +120,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                     badge: ref.watch(unreadNoticeCountProvider),
                     onTap: () => _push(const NotificationsScreen()),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 2),
                   _HeaderIcon(
                     icon: Icons.support_agent,
                     tooltip: 'সাপোর্ট',
@@ -256,34 +256,46 @@ class _HeaderIcon extends StatelessWidget {
   Widget build(BuildContext context) => Tooltip(
         message: tooltip,
         child: InkWell(
-          customBorder: const CircleBorder(),
+          borderRadius: BorderRadius.circular(8),
           onTap: onTap,
-          child: SizedBox(
-            width: 44,
-            height: 44,
-            child: Stack(
-              alignment: Alignment.center,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, color: Colors.white, size: 28),
-                if (badge > 0)
-                  Positioned(
-                    right: 4,
-                    top: 4,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 5),
-                      constraints: const BoxConstraints(minWidth: 18),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(9),
-                      ),
-                      child: Text(toBanglaDigits('$badge'),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.primary)),
-                    ),
+                SizedBox(
+                  width: 34,
+                  height: 26,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    alignment: Alignment.center,
+                    children: [
+                      Icon(icon, color: Colors.white, size: 22),
+                      if (badge > 0)
+                        Positioned(
+                          right: -2,
+                          top: -4,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            constraints: const BoxConstraints(minWidth: 15),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(toBanglaDigits('$badge'),
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                    fontSize: 9.5,
+                                    height: 1.35,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.primary)),
+                          ),
+                        ),
+                    ],
                   ),
+                ),
+                Text(tooltip,
+                    style: const TextStyle(color: Colors.white, fontSize: 11)),
               ],
             ),
           ),
@@ -298,47 +310,36 @@ class _BusinessPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = business.name.trim();
-    final initial = name.isEmpty ? '?' : name.characters.first;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          padding: const EdgeInsets.fromLTRB(6, 6, 16, 6),
+          padding: const EdgeInsets.fromLTRB(14, 5, 8, 5),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(20),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CircleAvatar(
-                radius: 14,
-                backgroundColor: AppColors.primary,
-                child: Text(initial,
-                    style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700)),
-              ),
-              const SizedBox(width: 8),
               ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 200),
+                constraints: const BoxConstraints(maxWidth: 190),
                 child: Text(name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 16, fontWeight: FontWeight.w600)),
+                        fontSize: 14, fontWeight: FontWeight.w600)),
               ),
-              const SizedBox(width: 4),
-              const Icon(Icons.keyboard_arrow_down, size: 22),
+              const SizedBox(width: 2),
+              const Icon(Icons.keyboard_arrow_down, size: 20),
             ],
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 3),
         Padding(
-          padding: const EdgeInsets.only(left: 6),
+          padding: const EdgeInsets.only(left: 4),
           child: Text(business.type.label,
-              style: const TextStyle(color: Colors.white, fontSize: 13)),
+              style: const TextStyle(color: Colors.white, fontSize: 11.5)),
         ),
       ],
     );
