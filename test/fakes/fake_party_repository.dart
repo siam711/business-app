@@ -12,6 +12,7 @@ class _Rec {
   String? phone;
   String? address;
   bool archived = false;
+  String? photo;
   final entries = <PartyEntry>[];
   int get balance => entries.fold(0, (a, e) => a + e.deltaPaisa);
 }
@@ -33,6 +34,7 @@ class FakePartyRepository implements PartyRepository {
             phone: r.phone,
             address: r.address,
             balancePaisa: r.balance,
+            photoPath: r.photo,
           ),
       ];
 
@@ -47,7 +49,7 @@ class FakePartyRepository implements PartyRepository {
   _Rec _find(String id) => _recs.firstWhere((r) => r.id == id);
 
   void _add(_Rec r, PartyEntryKind k, int delta, String? note,
-      {DateTime? at, String? photoPath}) {
+      {DateTime? at}) {
     r.entries.insert(
       0,
       PartyEntry(
@@ -55,7 +57,6 @@ class FakePartyRepository implements PartyRepository {
           kind: k,
           deltaPaisa: delta,
           note: note,
-          photoPath: photoPath,
           createdAt: at ?? DateTime(2026, 12, 7, 10, _n)),
     );
   }
@@ -97,14 +98,13 @@ class FakePartyRepository implements PartyRepository {
   Future<void> recordPayment(String id,
       {required int amountPaisa,
       String? note,
-      DateTime? at,
-      String? photoPath}) async {
+      DateTime? at}) async {
     final r = _find(id);
     if (amountPaisa > r.balance) {
       throw const AppException('বাকির চেয়ে বেশি টাকা লেখা যাবে না।');
     }
     _add(r, PartyEntryKind.payment, -amountPaisa, note,
-        at: at, photoPath: photoPath);
+        at: at);
     _tick.add(null);
   }
 
@@ -112,10 +112,9 @@ class FakePartyRepository implements PartyRepository {
   Future<void> recordCredit(String id,
       {required int amountPaisa,
       String? note,
-      DateTime? at,
-      String? photoPath}) async {
+      DateTime? at}) async {
     _add(_find(id), PartyEntryKind.credit, amountPaisa, note,
-        at: at, photoPath: photoPath);
+        at: at);
     _tick.add(null);
   }
 
@@ -123,6 +122,12 @@ class FakePartyRepository implements PartyRepository {
   Future<void> adjust(String id,
       {required int deltaPaisa, required String reason}) async {
     _add(_find(id), PartyEntryKind.adjustment, deltaPaisa, reason);
+    _tick.add(null);
+  }
+
+  @override
+  Future<void> setPhoto(String id, String? path) async {
+    _find(id).photo = path;
     _tick.add(null);
   }
 

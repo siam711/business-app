@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,6 +17,7 @@ import '../application/entry_photo.dart';
 import '../application/party_providers.dart';
 import '../domain/party.dart';
 import 'party_amount_dialog.dart';
+import 'party_avatar.dart';
 import 'party_form_screen.dart';
 import 'party_statement_document.dart';
 
@@ -36,7 +35,6 @@ class _PartyDetailScreenState extends ConsumerState<PartyDetailScreen> {
   final _get = TextEditingController();
   final _note = TextEditingController();
   DateTime _date = DateTime.now();
-  String? _photo;
   late bool _sms;
   bool _busy = false;
 
@@ -83,7 +81,7 @@ class _PartyDetailScreenState extends ConsumerState<PartyDetailScreen> {
     if (d != null) setState(() => _date = d);
   }
 
-  Future<void> _photoSheet() async {
+  Future<void> _photoSheet(Party p) async {
     final choice = await showModalBottomSheet<String>(
       context: context,
       builder: (ctx) => SafeArea(
@@ -98,7 +96,7 @@ class _PartyDetailScreenState extends ConsumerState<PartyDetailScreen> {
             title: const Text('গ্যালারি'),
             onTap: () => Navigator.pop(ctx, 'gallery'),
           ),
-          if (_photo != null)
+          if (p.photoPath != null)
             ListTile(
               leading: const Icon(Icons.delete_outline),
               title: const Text('ছবি সরান'),
@@ -108,56 +106,18 @@ class _PartyDetailScreenState extends ConsumerState<PartyDetailScreen> {
       ),
     );
     if (choice == null || !mounted) return;
-    if (choice == 'remove') {
-      setState(() => _photo = null);
-      return;
-    }
+    final repo = ref.read(partyRepositoryProvider);
     try {
+      if (choice == 'remove') {
+        await repo.setPhoto(p.id, null);
+        return;
+      }
       final path = await ref.read(entryPhotoPickerProvider)(choice == 'camera');
-      if (path != null && mounted) setState(() => _photo = path);
+      if (path != null) await repo.setPhoto(p.id, path);
     } catch (_) {
       _toast('ছবি নেওয়া যায়নি। অনুমতি দেওয়া আছে কি না দেখুন।');
     }
   }
-
-  void _showPhoto(String path) {
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => Dialog(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Flexible(
-            child: InteractiveViewer(
-              child: Image.file(
-                File(path),
-                errorBuilder: (_, __, ___) => const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text('ছবিটি এই ফোনে পাওয়া যায়নি।'),
-                ),
-              ),
-            ),
-          ),
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('বন্ধ করুন')),
-        ]),
-      ),
-    );
-  }
-
-  Widget _thumb(String path, double size) => ClipRRect(
-        borderRadius: BorderRadius.circular(8),
-        child: Image.file(
-          File(path),
-          width: size,
-          height: size,
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => Container(
-            width: size,
-            height: size,
-            color: const Color(0xFFEDEDED),
-            child: const Icon(Icons.image_not_supported_outlined, size: 20),
-          ),
-        ),
-      );
 
   Future<void> _submit(Party p) async {
     if (!_valid || _busy) return;
@@ -190,17 +150,16 @@ class _PartyDetailScreenState extends ConsumerState<PartyDetailScreen> {
     final phone = normalizeBdPhone(p.phone);
     final sendSms = isCustomer && phone != null && _sms;
     final note = _note.text;
-    final photo = _photo;
     final date = _date;
 
     setState(() => _busy = true);
     try {
       if (isGive) {
         await repo.recordCredit(p.id,
-            amountPaisa: amount, note: note, at: date, photoPath: photo);
+            amountPaisa: amount, note: note, at: date);
       } else {
         await repo.recordPayment(p.id,
-            amountPaisa: amount, note: note, at: date, photoPath: photo);
+            amountPaisa: amount, note: note, at: date);
       }
     } on AppException catch (e) {
       if (mounted) setState(() => _busy = false);
@@ -213,7 +172,6 @@ class _PartyDetailScreenState extends ConsumerState<PartyDetailScreen> {
       _give.clear();
       _get.clear();
       _note.clear();
-      _photo = null;
       _date = DateTime.now();
     });
     FocusScope.of(context).unfocus();
@@ -384,22 +342,32 @@ class _PartyDetailScreenState extends ConsumerState<PartyDetailScreen> {
         : (isCustomer ? AppColors.success : AppColors.warning);
     final hasPhone = p.phone != null && p.phone!.isNotEmpty;
     final canSms = isCustomer && normalizeBdPhone(p.phone) != null;
-    final initials = p.name.trim().isEmpty
-        ? '?'
-        : p.name.trim().split(RegExp(r'\s+')).take(2).map((w) => w.characters.first).join();
 
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
         title: Row(children: [
-          CircleAvatar(
-            radius: 18,
-            backgroundColor: Colors.white,
-            child: Text(initials,
-                style: const TextStyle(
-                    color: AppColors.primary,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700)),
+          GestureDetector(
+            key: const Key('avatar'),
+            onTap: () => _photoSheet(p),
+            child: Stack(clipBehavior: Clip.none, children: [
+              PartyAvatar(
+                  name: p.name,
+                  photoPath: p.photoPath,
+                  radius: 20,
+                  background: Colors.white,
+                  foreground: AppColors.primary),
+              const Positioned(
+                right: -4,
+                bottom: -4,
+                child: CircleAvatar(
+                  radius: 9,
+                  backgroundColor: Colors.white,
+                  child: Icon(Icons.photo_camera,
+                      size: 11, color: AppColors.primary),
+                ),
+              ),
+            ]),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -566,33 +534,8 @@ class _PartyDetailScreenState extends ConsumerState<PartyDetailScreen> {
                     ),
                   ]),
                 ),
-              _chip(
-                key: const Key('photoChip'),
-                icon: _photo == null
-                    ? Icons.add_a_photo_outlined
-                    : Icons.check_circle,
-                label: _photo == null ? 'ছবি' : 'ছবি যোগ হয়েছে',
-                color: _photo == null ? null : AppColors.success,
-                onTap: _photoSheet,
-              ),
             ],
           ),
-          if (_photo != null) ...[
-            const SizedBox(height: 12),
-            Row(children: [
-              GestureDetector(
-                key: const Key('photoPreview'),
-                onTap: () => _showPhoto(_photo!),
-                child: _thumb(_photo!, 84),
-              ),
-              const SizedBox(width: 8),
-              IconButton(
-                tooltip: 'ছবি সরান',
-                icon: const Icon(Icons.close),
-                onPressed: () => setState(() => _photo = null),
-              ),
-            ]),
-          ],
           const SizedBox(height: 24),
           const Text('লেনদেনের ইতিহাস',
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
@@ -611,13 +554,6 @@ class _PartyDetailScreenState extends ConsumerState<PartyDetailScreen> {
                   if (e.note != null) e.note!,
                 ].join('\n')),
                 isThreeLine: e.note != null,
-                leading: e.photoPath == null
-                    ? null
-                    : GestureDetector(
-                        key: Key('entryPhoto_${e.id}'),
-                        onTap: () => _showPhoto(e.photoPath!),
-                        child: _thumb(e.photoPath!, 48),
-                      ),
                 trailing: Text(
                   '${e.deltaPaisa > 0 ? '+' : '-'}${formatTaka(e.deltaPaisa.abs())}',
                   style: TextStyle(

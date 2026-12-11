@@ -24,20 +24,21 @@ abstract interface class PartyRepository {
   Future<void> recordPayment(String id,
       {required int amountPaisa,
       String? note,
-      DateTime? at,
-      String? photoPath});
+      DateTime? at});
 
   /// বাকি বাড়ে: কাস্টমারকে বাকিতে দিলাম, বা সাপ্লায়ারের কাছ থেকে বাকিতে নিলাম।
   /// নগদের হিসাব বদলায় না।
   Future<void> recordCredit(String id,
       {required int amountPaisa,
       String? note,
-      DateTime? at,
-      String? photoPath});
+      DateTime? at});
 
   /// ভুল সংশোধনের জন্য; কারণ লিখতেই হয়।
   Future<void> adjust(String id,
       {required int deltaPaisa, required String reason});
+
+  /// প্রোফাইল ছবি বসায়; null দিলে সরায়।
+  Future<void> setPhoto(String id, String? path);
 
   Future<void> archive(String id);
 

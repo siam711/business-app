@@ -40,6 +40,7 @@ class Party {
     this.address,
     required this.balancePaisa,
     this.lastActivityAt,
+    this.photoPath,
   });
 
   final String id;
@@ -54,6 +55,9 @@ class Party {
 
   /// সর্বশেষ লেনদেনের সময়; লেনদেন না থাকলে খোলার সময়।
   final DateTime? lastActivityAt;
+
+  /// প্রোফাইল ছবি; ফোনে রাখা ফাইল (ক্লাউড ব্যাকআপে ছবি যায় না)।
+  final String? photoPath;
 }
 
 class PartyEntry {
@@ -63,7 +67,6 @@ class PartyEntry {
     required this.deltaPaisa,
     this.note,
     required this.createdAt,
-    this.photoPath,
   });
 
   final String id;
@@ -73,9 +76,6 @@ class PartyEntry {
   final int deltaPaisa;
   final String? note;
   final DateTime createdAt;
-
-  /// ফোনে রাখা ছবির ফাইল (ক্লাউড ব্যাকআপে ছবি যায় না)।
-  final String? photoPath;
 }
 
 extension PartyEntryLabel on PartyEntryKind {

@@ -11,6 +11,7 @@ class Parties extends Table {
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
   DateTimeColumn get archivedAt => dateTime().nullable()();
+  TextColumn get photoPath => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -26,7 +27,6 @@ class PartyEntries extends Table {
   IntColumn get deltaPaisa => integer()();
   TextColumn get note => text().nullable()();
   DateTimeColumn get createdAt => dateTime()();
-  TextColumn get photoPath => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};

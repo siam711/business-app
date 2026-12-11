@@ -96,17 +96,16 @@ void main() {
     expect(got.address, 'ঢাকা');
   });
 
-  test('বাকি যোগ: বাকি বাড়ে, নগদে হাত পড়ে না, ছবির পথ থাকে', () async {
+  test('বাকি যোগ: বাকি বাড়ে, নগদে হাত পড়ে না', () async {
     final p = await rahim(opening: 0);
     await repo.recordCredit(p.id,
-        amountPaisa: 30000, note: 'চাল', photoPath: '/data/x.jpg');
+        amountPaisa: 30000, note: 'চাল');
     final list = await repo.watchAll(PartyKind.customer).first;
     expect(list.single.balancePaisa, 30000);
     final e = (await repo.watchEntries(p.id).first).single;
     expect(e.kind, PartyEntryKind.credit);
     expect(e.deltaPaisa, 30000);
     expect(e.note, 'চাল');
-    expect(e.photoPath, '/data/x.jpg');
     expect((await db.select(db.cashEntries).get()), isEmpty);
   });
 
@@ -139,11 +138,14 @@ void main() {
         45000);
   });
 
-  test('ছবির ঘর সহ ব্যাকআপ-পুনরুদ্ধার পথ ঠিক থাকে (নতুন ঘরসহ টেবিল)', () async {
-    final p = await rahim(opening: 0);
-    await repo.recordCredit(p.id, amountPaisa: 700, photoPath: '/a/b.jpg');
-    final rows = await db.customSelect(
-        'SELECT photo_path FROM party_entries').get();
-    expect(rows.single.read<String>('photo_path'), '/a/b.jpg');
+  test('প্রোফাইল ছবি বসে, বদলায়, সরে; বাকি বদলায় না', () async {
+    final p = await rahim(opening: 500);
+    await repo.setPhoto(p.id, '/a/b.jpg');
+    var one = (await repo.watchAll(PartyKind.customer).first).single;
+    expect(one.photoPath, '/a/b.jpg');
+    expect(one.balancePaisa, 500);
+    await repo.setPhoto(p.id, null);
+    one = (await repo.watchAll(PartyKind.customer).first).single;
+    expect(one.photoPath, isNull);
   });
 }

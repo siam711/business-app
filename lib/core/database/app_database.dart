@@ -27,7 +27,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// টেবিল বদলালে সংখ্যা বাড়াতে হবে এবং onUpgrade-এ ধাপ যোগ করতে হবে।
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   /// পুরোনো তথ্য না ছুঁয়ে শুধু নতুন টেবিল যোগ হয়।
   @override
@@ -56,9 +56,9 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(purchases);
             await m.createTable(purchaseItems);
           }
-          // ৩-৫ থেকে আসলে লেনদেনে ছবির নতুন ঘর (৩-এর আগে থেকে এলে টেবিল নতুন করেই হয়েছে)
-          if (from >= 3 && from < 6) {
-            await m.addColumn(partyEntries, partyEntries.photoPath);
+          // ৩-৬ থেকে আসলে কাস্টমারের প্রোফাইল ছবির নতুন ঘর (৩-এর আগে থেকে এলে টেবিল নতুন করেই হয়েছে)
+          if (from >= 3 && from < 7) {
+            await m.addColumn(parties, parties.photoPath);
           }
         },
         beforeOpen: (details) async {

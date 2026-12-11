@@ -16,6 +16,7 @@ import '../../cash/presentation/cash_txn_form_screen.dart';
 import '../../parties/application/party_providers.dart';
 import '../../parties/domain/party.dart';
 import '../../parties/presentation/parties_page.dart';
+import '../../parties/presentation/party_avatar.dart';
 import '../../parties/presentation/party_detail_screen.dart';
 import '../../parties/presentation/party_form_screen.dart';
 import '../../products/presentation/product_form_screen.dart';
@@ -621,15 +622,13 @@ class _PartyRows extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(vertical: 10),
               child: Row(
                 children: [
-                  CircleAvatar(
+                  PartyAvatar(
+                    name: p.name,
+                    photoPath: p.photoPath,
                     radius: 28,
-                    backgroundColor:
+                    background:
                         _avatarColors[p.name.length % _avatarColors.length],
-                    child: Text(
-                      p.name.trim().characters.take(2).toString().toUpperCase(),
-                      style: const TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.w500),
-                    ),
+                    foreground: Colors.black87,
                   ),
                   const SizedBox(width: 14),
                   Expanded(

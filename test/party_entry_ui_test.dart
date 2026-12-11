@@ -138,21 +138,24 @@ void main() {
     expect(t.widget<Switch>(find.byKey(const Key('smsSwitch'))).value, false);
   });
 
-  testWidgets('ছবি যোগ করলে ইতিহাসে ছবির আইকন আসে', (t) async {
+  testWidgets('প্রোফাইল ছবি: গোল আইকন চেপে গ্যালারি থেকে বসে, সরানো যায়', (t) async {
     await open(t);
-    await t.tap(find.byKey(const Key('photoChip')));
+    expect(find.byKey(const Key('photoChip')), findsNothing); // লেনদেনে ছবি নেই
+    await t.tap(find.byKey(const Key('avatar')));
     await t.pumpAndSettle();
+    expect(find.text('ছবি সরান'), findsNothing); // এখনো ছবি নেই
     await t.tap(find.text('গ্যালারি'));
     await t.pumpAndSettle();
-    expect(find.text('ছবি যোগ হয়েছে'), findsOneWidget);
-    expect(find.byKey(const Key('photoPreview')), findsOneWidget);
-    await t.enterText(find.byKey(const Key('giveField')), '১০০');
-    await t.pump();
-    await confirm(t);
-    expect(find.byKey(const Key('photoPreview')), findsNothing);
-    expect(find.byWidgetPredicate((w) => w.key.toString().contains('entryPhoto_')),
-        findsOneWidget);
-    expect(find.text('ছবি যোগ হয়েছে'), findsNothing);
+    expect(find.byType(ClipOval), findsWidgets); // ছবির জায়গা
+    final p = (await repo.watchAll(PartyKind.customer).first).single;
+    expect(p.photoPath, '/tmp/p.jpg');
+
+    await t.tap(find.byKey(const Key('avatar')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('ছবি সরান'));
+    await t.pumpAndSettle();
+    expect(
+        (await repo.watchAll(PartyKind.customer).first).single.photoPath, isNull);
   });
 
   testWidgets('তারিখের বোতামে ক্যালেন্ডার খোলে', (t) async {

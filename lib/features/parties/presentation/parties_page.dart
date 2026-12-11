@@ -5,6 +5,7 @@ import '../../../core/money/money_format.dart';
 import '../../../core/theme/app_colors.dart';
 import '../application/party_providers.dart';
 import '../domain/party.dart';
+import 'party_avatar.dart';
 import 'party_detail_screen.dart';
 import 'party_form_screen.dart';
 
@@ -83,6 +84,8 @@ class PartyList extends ConsumerWidget {
               color: AppColors.card,
               margin: const EdgeInsets.only(bottom: 8),
               child: ListTile(
+                leading: PartyAvatar(
+                    name: p.name, photoPath: p.photoPath, radius: 22),
                 title: Text(p.name,
                     style: const TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: p.phone == null ? null : Text(toBanglaDigits(p.phone!)),
