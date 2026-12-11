@@ -209,7 +209,7 @@ void main() {
       await t.pump(const Duration(milliseconds: 100));
       await t.pump(const Duration(milliseconds: 100));
       expect(find.text('পেমেন্ট যাচাই করা যায়নি'), findsOneWidget);
-      expect(find.textContaining('টাকা আসেনি'), findsOneWidget);
+      expect(find.textContaining('কারণ: টাকা আসেনি'), findsOneWidget);
       await t.tap(find.byKey(const Key('waitClose')));
       await t.pumpAndSettle();
     });
