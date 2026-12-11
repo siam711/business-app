@@ -108,7 +108,7 @@ class MorePage extends ConsumerWidget {
                 leading: Icon(e.$1, color: AppColors.darkOrange),
                 title: Text(e.$2),
                 trailing: goldLocks.containsKey(e.$2) && locked
-                    ? const Icon(Icons.lock_outline, size: 20, color: Color(0xFF8A6A2C))
+                    ? const Icon(Icons.lock_outline, size: 20, color: Color(0xFFE2126D))
                     : const Icon(Icons.chevron_right),
                 onTap: () async {
                   final feature = goldLocks[e.$2];

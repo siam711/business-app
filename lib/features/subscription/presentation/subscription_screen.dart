@@ -32,10 +32,10 @@ String paymentErrorText(Object e) {
 
 /// সাবস্ক্রিপশন নেওয়া: প্যাকেজ বাছা → পরবর্তী → মাধ্যম (বিকাশ/নগদ) → টাকা পাঠিয়ে নম্বর ও TrxID দিয়ে কনফার্ম
 /// → "যাচাই হচ্ছে" পপআপ → মালিক অনুমোদন করলে চালু।
-const _goldDark = Color(0xFF8A6A2C);
-const _goldMid = Color(0xFFC9A55C);
-const _goldLight = Color(0xFFEAD7AA);
-const _goldCream = Color(0xFFFAF3E3);
+const _goldDark = Color(0xFFE2126D);
+const _goldMid = Color(0xFFE2126D);
+const _goldLight = Color(0xFFF58AB8);
+const _goldCream = Color(0xFFFDE8F1);
 
 class SubscriptionScreen extends ConsumerStatefulWidget {
   /// [feature]: কোন লক-করা ফিচারে চাপ দিয়ে এখানে আসা হয়েছে (বার্তা দেখাতে)।
@@ -85,7 +85,7 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                 child: Text(badge,
                     style: TextStyle(
                         fontSize: 11,
-                        color: selected ? Colors.black87 : AppColors.secondaryText)),
+                        color: selected ? Colors.white : AppColors.secondaryText)),
               ),
               const SizedBox(height: 12),
               Text(p.name,
@@ -251,7 +251,7 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                         : () => _next(s, list),
                     child: const Center(
                         child: Text('পরবর্তী',
-                            style: TextStyle(fontSize: 14, color: Colors.black87))),
+                            style: TextStyle(fontSize: 14, color: Colors.white))),
                   ),
                 ),
               ),
@@ -503,7 +503,7 @@ class _PaySheetState extends ConsumerState<_PaySheet> {
                 color: _goldLight, borderRadius: BorderRadius.circular(18)),
             child: Text(formatTaka(widget.plan.pricePaisa),
                 style: const TextStyle(
-                    fontWeight: FontWeight.w800, color: Colors.black87)),
+                    fontWeight: FontWeight.w800, color: Colors.white)),
           ),
         ]),
       );
@@ -576,7 +576,7 @@ class _PaySheetState extends ConsumerState<_PaySheet> {
                 height: 52,
                 child: FilledButton(
                   key: const Key('methodNext'),
-                  style: FilledButton.styleFrom(backgroundColor: _goldMid, foregroundColor: Colors.black87),
+                  style: FilledButton.styleFrom(backgroundColor: _goldMid, foregroundColor: Colors.white),
                   onPressed: _method == null ? null : () => setState(() => _second = true),
                   child: const Text('পরবর্তী', style: TextStyle(fontSize: 17)),
                 ),
@@ -654,7 +654,7 @@ class _PaySheetState extends ConsumerState<_PaySheet> {
                   height: 52,
                   child: FilledButton(
                     key: const Key('confirmPay'),
-                    style: FilledButton.styleFrom(backgroundColor: _goldMid, foregroundColor: Colors.black87),
+                    style: FilledButton.styleFrom(backgroundColor: _goldMid, foregroundColor: Colors.white),
                     onPressed: _busy ? null : _confirm,
                     child: Text(_busy ? 'পাঠানো হচ্ছে...' : 'কনফার্ম করুন',
                         style: const TextStyle(fontSize: 17)),
