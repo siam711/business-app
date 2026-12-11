@@ -10,3 +10,6 @@ final supportRepositoryProvider = Provider<SupportRepository>(
 final mySupportRequestsProvider =
     FutureProvider.autoDispose<List<SupportRequest>>(
         (ref) => ref.watch(supportRepositoryProvider).fetchMine());
+
+final helplineNumberProvider = FutureProvider.autoDispose<String>(
+    (ref) => ref.watch(supportRepositoryProvider).helplineNumber());

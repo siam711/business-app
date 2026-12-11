@@ -249,23 +249,71 @@ void main() {
     expect(find.text('১'), findsNothing); // দেখা হয়ে গেছে
   });
 
-  testWidgets('সাপোর্ট আইকন: বার্তা পাঠানো ও উত্তর দেখা যায়', (t) async {
+  testWidgets('সাপোর্ট: স্বাগতম, প্রশ্নের তালিকা, বার্তা পাঠানো ও হিস্ট্রিতে উত্তর', (t) async {
     _tall(t);
     final support = FakeSupportRepository();
     await t.pumpWidget(_app(support: support));
     await t.pumpAndSettle();
     await t.tap(find.byIcon(Icons.support_agent));
     await t.pumpAndSettle();
-    await t.tap(find.text('পাঠান'));
-    await t.pumpAndSettle();
-    expect(find.text('আপনার সমস্যা বা প্রশ্ন লিখুন'), findsOneWidget);
-    expect(support.sent, isEmpty);
-    await t.enterText(find.byType(TextField), 'অ্যাপে সাহায্য চাই');
+    expect(find.text('স্বাগতম আপনাকে'), findsOneWidget);
+    expect(find.text('হেল্পলাইন'), findsOneWidget);
+    expect(find.text('হিস্ট্রি'), findsOneWidget);
+    // খালি থাকলে পাঠানো যায় না
+    expect(t.widget<IconButton>(find.byKey(const Key('sendBtn'))).onPressed, isNull);
+
+    await t.enterText(find.byKey(const Key('supportInput')), 'অ্যাপে সাহায্য চাই');
     await t.pump();
-    await t.tap(find.text('পাঠান'));
+    await t.tap(find.byKey(const Key('sendBtn')));
     await t.pumpAndSettle();
     expect(support.sent, ['অ্যাপে সাহায্য চাই']);
+    expect(find.text('অ্যাপে সাহায্য চাই'), findsOneWidget); // নিজের বার্তা
+    expect(find.textContaining('বার্তা পাঠানো হয়েছে'), findsOneWidget);
+
+    await t.tap(find.byKey(const Key('historyBtn')));
+    await t.pumpAndSettle();
     expect(find.text('ধন্যবাদ, দেখছি'), findsOneWidget);
+  });
+
+  testWidgets('সাপোর্ট: সাধারণ প্রশ্নে চাপলে উত্তর আসে, সার্ভারে কিছু যায় না', (t) async {
+    _tall(t);
+    final support = FakeSupportRepository();
+    await t.pumpWidget(_app(support: support));
+    await t.pumpAndSettle();
+    await t.tap(find.byIcon(Icons.support_agent));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('faq_1')));
+    await t.pumpAndSettle();
+    expect(find.text('স্বাগতম আপনাকে'), findsNothing);
+    expect(find.textContaining('সমন্বয়'), findsWidgets);
+    expect(find.text('আরও প্রশ্ন:'), findsOneWidget);
+    expect(support.sent, isEmpty);
+  });
+
+  testWidgets('সাপোর্ট: হেল্পলাইন নম্বর থাকলে কল বোতাম, না থাকলে জানায়', (t) async {
+    _tall(t);
+    final support = FakeSupportRepository();
+    await t.pumpWidget(_app(support: support));
+    await t.pumpAndSettle();
+    await t.tap(find.byIcon(Icons.support_agent));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('helplineBtn')));
+    await t.pumpAndSettle();
+    expect(find.textContaining('এখনো চালু হয়নি'), findsOneWidget);
+    expect(find.byKey(const Key('callHelpline')), findsNothing);
+  });
+
+  testWidgets('সাপোর্ট: নম্বর দেওয়া থাকলে দেখায় ও কল বোতাম আসে', (t) async {
+    _tall(t);
+    final support = FakeSupportRepository()..phone = '01712345678';
+    await t.pumpWidget(_app(support: support));
+    await t.pumpAndSettle();
+    await t.tap(find.byIcon(Icons.support_agent));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('helplineBtn')));
+    await t.pumpAndSettle();
+    expect(find.text('০১৭১২৩৪৫৬৭৮'), findsOneWidget);
+    expect(find.byKey(const Key('callHelpline')), findsOneWidget);
   });
 
   testWidgets('সাপোর্টে পাঠাতে ব্যর্থ হলে ভুয়া সফলতা দেখায় না', (t) async {
@@ -275,11 +323,12 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byIcon(Icons.support_agent));
     await t.pumpAndSettle();
-    await t.enterText(find.byType(TextField), 'সমস্যা');
+    await t.enterText(find.byKey(const Key('supportInput')), 'সমস্যা');
     await t.pump();
-    await t.tap(find.text('পাঠান'));
+    await t.tap(find.byKey(const Key('sendBtn')));
     await t.pumpAndSettle();
     expect(find.textContaining('পাঠানো যায়নি'), findsOneWidget);
-    expect(find.text('বার্তা পাঠানো হয়েছে'), findsNothing);
+    expect(find.textContaining('বার্তা পাঠানো হয়েছে'), findsNothing);
+    expect(find.text('সমস্যা'), findsOneWidget); // লেখা মুছে যায়নি, আবার চেষ্টা করা যায়
   });
 }

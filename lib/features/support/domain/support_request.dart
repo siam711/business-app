@@ -19,4 +19,7 @@ abstract interface class SupportRepository {
 
   /// নিজের পাঠানো বার্তা ও পাওয়া উত্তর, নতুন আগে।
   Future<List<SupportRequest>> fetchMine();
+
+  /// হেল্পলাইনের ফোন নম্বর; না দেওয়া থাকলে ফাঁকা লেখা।
+  Future<String> helplineNumber();
 }

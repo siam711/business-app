@@ -30,4 +30,14 @@ class SupabaseSupportRepository implements SupportRepository {
         ),
     ];
   }
+
+  @override
+  Future<String> helplineNumber() async {
+    final row = await _client
+        .from('app_settings')
+        .select('value')
+        .eq('key', 'support_phone')
+        .maybeSingle();
+    return '${row?['value'] ?? ''}'.trim();
+  }
 }

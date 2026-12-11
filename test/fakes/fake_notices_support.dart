@@ -21,11 +21,15 @@ class FakeAnnouncementRepository implements AnnouncementRepository {
 class FakeSupportRepository implements SupportRepository {
   final sent = <String>[];
   bool fail = false;
+  String phone = '';
   @override
   Future<void> send(String message) async {
     if (fail) throw Exception('offline');
     sent.add(message);
   }
+
+  @override
+  Future<String> helplineNumber() async => phone;
 
   @override
   Future<List<SupportRequest>> fetchMine() async => [

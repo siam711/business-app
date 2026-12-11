@@ -282,6 +282,7 @@ class AdminSubscriptionTab extends ConsumerWidget {
             for (final e in [
               ('bkash_number', 'বিকাশ নম্বর (যে নম্বরে টাকা নেবেন)'),
               ('nagad_number', 'নগদ নম্বর'),
+              ('support_phone', 'হেল্পলাইন নম্বর (সাপোর্ট পাতায় দেখাবে)'),
               ('payment_note', 'গ্রাহকের জন্য অতিরিক্ত নির্দেশ (ঐচ্ছিক)'),
             ])
               Card(
