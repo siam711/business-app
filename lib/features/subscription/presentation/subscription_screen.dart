@@ -172,11 +172,11 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
             row('সুবিধা', 'ফ্রি', 'গোল্ড', head: true),
             const Divider(height: 1),
             row('বিক্রি, কেনা, বাকি, নগদ খাতা', '✓', '✓'),
-            row('ব্যবসার খাতা', '১টি', '৫টি'),
-            row('স্টক সমন্বয়', '✗', '✓'),
-            row('জনপ্রিয় ও কম বিক্রির পণ্য', '✗', '✓'),
-            row('গ্রুপ তাগাদা', '✗', '✓'),
-            row('রিপোর্ট ডাউনলোড', '✗', '✓'),
+            row('কাস্টমার যোগ', '৩০ জন', 'যত খুশি'),
+            row('জনপ্রিয় পণ্য', '✗', '✓'),
+            row('কম বিক্রি পণ্য', '✗', '✓'),
+            row('ব্যবসার পরিকল্পনা', '✗', '✓'),
+            row('লেনদেন মেসেজ', '✗', '২৫-৩৫০টি'),
             row('ক্লাউড ব্যাকআপ', '✗', '✓'),
             row('আগের ব্যাকআপ ফিরিয়ে আনা', '✓', '✓'),
           ]),
@@ -214,6 +214,9 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
     final reqs = ref.watch(myPaymentRequestsProvider);
     final s = status.valueOrNull;
     final list = plans.valueOrNull;
+    final selMonths = (list == null || list.isEmpty)
+        ? null
+        : list.firstWhere((p) => p.id == (_planId ?? list.first.id), orElse: () => list.first).months;
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -241,7 +244,7 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                   height: 46,
                   decoration: const BoxDecoration(
                     borderRadius: BorderRadius.all(Radius.circular(26)),
-                    gradient: LinearGradient(colors: [_goldMid, _goldLight]),
+                    gradient: LinearGradient(colors: [_goldMid, _pinkEnd]),
                   ),
                   child: InkWell(
                     key: const Key('nextBtn'),
@@ -345,16 +348,18 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
             const Text('Khatazo গোল্ড-এর সুবিধা সমূহ',
                 style: TextStyle(fontSize: 12.5, color: AppColors.secondaryText)),
             const SizedBox(height: 6),
-            _benefit(Icons.menu_book_outlined, '৫টি ব্যবসার খাতা',
-                'একই অ্যাপে ৫টি ব্যবসার আলাদা হিসাব (ফ্রি-তে ১টি)'),
-            _benefit(Icons.inventory_2_outlined, 'স্টক সমন্বয়',
-                'পণ্যের স্টক বাড়ানো-কমানো ও হিসাব মেলানো'),
-            _benefit(Icons.leaderboard_outlined, 'জনপ্রিয় ও কম বিক্রির পণ্য',
-                'কোন পণ্য বেশি চলছে আর কোনটা কম, এক নজরে'),
-            _benefit(Icons.notifications_active_outlined, 'গ্রুপ তাগাদা',
-                'সব বাকির গ্রাহককে একসাথে তাগাদা'),
-            _benefit(Icons.download_outlined, 'রিপোর্ট ডাউনলোড',
-                'বিক্রি-লাভের রিপোর্ট ও গ্রাহকের বিবরণ PDF বা ছবিতে'),
+            _benefit(Icons.leaderboard_outlined, 'জনপ্রিয় পণ্য',
+                'কোন পণ্য সবচেয়ে বেশি বিক্রি হচ্ছে, এক নজরে'),
+            _benefit(Icons.trending_down, 'কম বিক্রি পণ্য',
+                'কোন পণ্য পড়ে আছে, সেটা জেনে সিদ্ধান্ত নিন'),
+            _benefit(Icons.flag_outlined, 'ব্যবসার পরিকল্পনা',
+                'লক্ষ্য ঠিক করুন ও অগ্রগতি দেখুন'),
+            _benefit(Icons.groups_outlined, 'আনলিমিটেড কাস্টমার',
+                'ফ্রি-তে ৩০ জন পর্যন্ত, গোল্ডে যত খুশি'),
+            if (selMonths != null && messageQuota(selMonths) != null)
+              _benefit(Icons.sms_outlined,
+                  '${toBanglaDigits('${messageQuota(selMonths)}')}টি লেনদেন মেসেজ',
+                  'টাকার লেনদেনের মেসেজ সরাসরি গ্রাহকের ফোনে (অটো SMS সেবা চালু হলে)'),
             _benefit(Icons.cloud_upload_outlined, 'ক্লাউড ব্যাকআপ',
                 'প্রতিদিন অটো ব্যাকআপ, ফোন হারালেও হিসাব থাকবে'),
             const SizedBox(height: 6),
@@ -466,11 +471,19 @@ class _PaySheetState extends ConsumerState<_PaySheet> {
                 width: selected ? 2.5 : 1),
           ),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(m.label,
-                style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                    color: enabled ? color : Colors.grey)),
+            Opacity(
+              opacity: enabled ? 1 : 0.4,
+              child: Image.asset(
+                'assets/images/${m.code}.png',
+                height: 40,
+                semanticLabel: m.label,
+                errorBuilder: (_, __, ___) => Text(m.label,
+                    style: TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                        color: enabled ? color : Colors.grey)),
+              ),
+            ),
             if (!enabled)
               const Text('এখন চালু নেই',
                   style: TextStyle(fontSize: 11, color: AppColors.secondaryText)),

@@ -1,6 +1,9 @@
 import 'package:business_app/features/parties/application/party_providers.dart';
 import 'package:business_app/features/parties/domain/party.dart';
 import 'package:business_app/features/parties/presentation/parties_page.dart';
+import 'package:business_app/features/subscription/application/subscription_providers.dart';
+import 'package:business_app/features/subscription/domain/subscription.dart';
+import 'package:business_app/features/subscription/presentation/subscription_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -60,4 +63,80 @@ void main() {
     expect(find.text('করিম ট্রেডার্স'), findsOneWidget);
     expect(find.text('দেনা'), findsOneWidget);
   });
+
+  group('ফ্রি ভার্সনে ৩০ জন কাস্টমারের সীমা', () {
+    Future<FakePartyRepository> pumpFull(WidgetTester t, SubscriptionStatus st, int n) async {
+      final repo = FakePartyRepository();
+      for (var i = 0; i < n; i++) {
+        await repo.add(kind: PartyKind.customer, name: 'গ্রাহক $i', openingBalancePaisa: 0);
+      }
+      await t.pumpWidget(ProviderScope(
+        overrides: [
+          partyRepositoryProvider.overrideWithValue(repo),
+          subscriptionRepositoryProvider.overrideWithValue(_StatusOnly(st)),
+        ],
+        child: const MaterialApp(home: PartiesPage()),
+      ));
+      await t.pumpAndSettle();
+      await t.tap(find.text('নতুন যোগ করুন'));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextFormField).at(0), 'নতুন জন');
+      await t.pump();
+      await t.tap(find.widgetWithText(FilledButton, 'সংরক্ষণ করুন'));
+      await t.pumpAndSettle();
+      return repo;
+    }
+
+    const free = SubscriptionStatus(
+        expiresAt: null, active: false, enforced: true,
+        bkashNumber: '', nagadNumber: '', note: '');
+
+    testWidgets('৩০ জন থাকলে ৩১তম যোগ হয় না, গোল্ড পেজ খোলে', (t) async {
+      final repo = await pumpFull(t, free, 30);
+      expect(find.byType(SubscriptionScreen), findsOneWidget);
+      expect(find.textContaining('অসীম কাস্টমার'), findsOneWidget);
+      expect(repo.count, 30);
+    });
+
+    testWidgets('২৯ জন থাকলে ৩০তম যোগ হয়', (t) async {
+      final repo = await pumpFull(t, free, 29);
+      expect(find.byType(SubscriptionScreen), findsNothing);
+      expect(find.text('নিশ্চিত করুন'), findsOneWidget);
+      expect(repo.count, 29);
+    });
+
+    testWidgets('গোল্ড চালু থাকলে সীমা নেই', (t) async {
+      final repo = await pumpFull(
+          t,
+          SubscriptionStatus(expiresAt: DateTime(2099), active: true, enforced: true,
+              bkashNumber: '', nagadNumber: '', note: ''),
+          30);
+      expect(find.byType(SubscriptionScreen), findsNothing);
+      expect(find.text('নিশ্চিত করুন'), findsOneWidget);
+      expect(repo.count, 30);
+    });
+
+    testWidgets('পেওয়াল বন্ধ থাকলে সীমা নেই', (t) async {
+      await pumpFull(
+          t,
+          const SubscriptionStatus(expiresAt: null, active: false, enforced: false,
+              bkashNumber: '', nagadNumber: '', note: ''),
+          30);
+      expect(find.byType(SubscriptionScreen), findsNothing);
+      expect(find.text('নিশ্চিত করুন'), findsOneWidget);
+    });
+  });
+}
+
+class _StatusOnly implements SubscriptionRepository {
+  _StatusOnly(this.st);
+  final SubscriptionStatus st;
+  @override
+  Future<SubscriptionStatus> status() async => st;
+  @override
+  Future<List<SubscriptionPlan>> plans() async => const [];
+  @override
+  Future<List<PaymentRequest>> myRequests() async => const [];
+  @override
+  Future<void> submit({required String planId, required PayMethod method, required String senderNumber, required String trxId}) async {}
 }

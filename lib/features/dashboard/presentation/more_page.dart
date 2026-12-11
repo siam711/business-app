@@ -50,7 +50,7 @@ class MorePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     const goldLocks = {
-      'তাগাদা পাঠাই': GoldFeature.groupReminder,
+      'ব্যবসার পরিকল্পনা': GoldFeature.plan,
       'জনপ্রিয় পণ্য': GoldFeature.ranking,
       'কম বিক্রি পণ্য': GoldFeature.ranking,
     };

@@ -6,12 +6,13 @@ import 'subscription_providers.dart';
 
 /// ফ্রি ভার্সনে লক থাকা (গোল্ডের) ফিচারের নাম।
 class GoldFeature {
-  static const extraBusiness = 'অতিরিক্ত ব্যবসা';
-  static const stock = 'স্টক সমন্বয়';
   static const ranking = 'জনপ্রিয় ও কম বিক্রির পণ্য';
-  static const groupReminder = 'গ্রুপ তাগাদা';
-  static const download = 'রিপোর্ট ডাউনলোড';
+  static const plan = 'ব্যবসার পরিকল্পনা';
+  static const customers = 'অসীম কাস্টমার';
 }
+
+/// ফ্রি ভার্সনে সর্বোচ্চ যত জন কাস্টমার যোগ করা যায়।
+const freeCustomerLimit = 30;
 
 /// লক-করা ফিচার এখন লক আছে কি না (আইকন দেখাতে)। অবস্থা জানা না গেলে লক ধরা হয় না।
 final goldLockedProvider = Provider.autoDispose<bool>((ref) {

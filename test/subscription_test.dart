@@ -126,6 +126,13 @@ void main() {
       expect(find.textContaining('মেয়াদ শেষ:'), findsOneWidget);
     });
 
+    testWidgets('মেসেজের সংখ্যা: ১ মাস ২৫, ৩ মাস ৭৫, ১ বছর ৩৫০', (t) async {
+      expect(messageQuota(1), 25);
+      expect(messageQuota(3), 75);
+      expect(messageQuota(12), 350);
+      expect(messageQuota(6), isNull);
+    });
+
     testWidgets('পরবর্তী চাপলে নিচ থেকে বিকাশ/নগদ বেছে নেওয়ার পপআপ ওঠে; না বাছলে এগোনো যায় না', (t) async {
       await pumpUser(t);
       await t.tap(find.byKey(const Key('nextBtn')));
@@ -286,7 +293,7 @@ void main() {
                 child: TextButton(
                   key: const Key('try'),
                   onPressed: () async =>
-                      results.add(await goldOpen(ctx, ref, GoldFeature.stock)),
+                      results.add(await goldOpen(ctx, ref, GoldFeature.ranking)),
                   child: const Text('চেষ্টা'),
                 ),
               ),
@@ -307,7 +314,7 @@ void main() {
       final r = await pumpGate(t, free);
       expect(find.byType(SubscriptionScreen), findsOneWidget);
       expect(find.byKey(const Key('lockBanner')), findsOneWidget);
-      expect(find.textContaining('"স্টক সমন্বয়" গোল্ডের সুবিধা'), findsOneWidget);
+      expect(find.textContaining('"জনপ্রিয় ও কম বিক্রির পণ্য" গোল্ডের সুবিধা'), findsOneWidget);
       expect(r, isEmpty); // এখনো ফেরেনি
       await t.pageBack();
       await t.pumpAndSettle();
@@ -339,14 +346,18 @@ void main() {
 
     testWidgets('গোল্ড পেজে সুবিধার তালিকা ও পার্থক্যের টেবিল আছে', (t) async {
       await pumpUser(t);
-      expect(find.text('৫টি ব্যবসার খাতা'), findsOneWidget);
-      expect(find.text('স্টক সমন্বয়'), findsOneWidget);
-      expect(find.text('গ্রুপ তাগাদা'), findsOneWidget);
-      expect(find.text('রিপোর্ট ডাউনলোড'), findsOneWidget);
+      expect(find.text('জনপ্রিয় পণ্য'), findsOneWidget);
+      expect(find.text('কম বিক্রি পণ্য'), findsOneWidget);
+      expect(find.text('ব্যবসার পরিকল্পনা'), findsOneWidget);
+      expect(find.text('আনলিমিটেড কাস্টমার'), findsOneWidget);
+      expect(find.text('২৫টি লেনদেন মেসেজ'), findsOneWidget); // ১ মাস (ডিফল্ট)
+      await t.tap(find.byKey(const Key('plan_p3')));
+      await t.pump();
+      expect(find.text('৭৫টি লেনদেন মেসেজ'), findsOneWidget);
       await t.tap(find.byKey(const Key('infoBtn')));
       await t.pumpAndSettle();
       expect(find.text('ফ্রি ও গোল্ডের পার্থক্য'), findsOneWidget);
-      expect(find.text('১টি'), findsOneWidget);
+      expect(find.text('৩০ জন'), findsOneWidget);
     });
   });
 

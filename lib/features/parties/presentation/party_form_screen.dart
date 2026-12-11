@@ -7,6 +7,7 @@ import '../../../core/money/money_format.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_input.dart';
 import '../../auth/presentation/validators.dart';
+import '../../subscription/application/gold_gate.dart';
 import '../application/party_providers.dart';
 import '../domain/party.dart';
 
@@ -61,6 +62,17 @@ class _PartyFormScreenState extends ConsumerState<PartyFormScreen> {
         _phone.text.trim().isEmpty ? null : normalizePhone(_phone.text);
     final opening =
         _opening.text.trim().isEmpty ? 0 : parseTakaToPaisa(_opening.text)!;
+
+    // ফ্রি ভার্সনে ৩০ জনের বেশি কাস্টমার যোগ করা যায় না (গোল্ডে সীমা নেই)।
+    if (!_isEdit && _kind == PartyKind.customer) {
+      final count =
+          (await ref.read(partyRepositoryProvider).watchAll(PartyKind.customer).first).length;
+      if (count >= freeCustomerLimit) {
+        if (!mounted) return;
+        if (!await goldOpen(context, ref, GoldFeature.customers)) return;
+        if (!mounted) return;
+      }
+    }
 
     final ok = await showDialog<bool>(
       context: context,
