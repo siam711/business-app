@@ -56,7 +56,7 @@ void main() {
   testWidgets('ফোন নম্বর, পাবো, তাগাদা ও রিপোর্ট বোতাম দেখায়', (t) async {
     await open(t);
     expect(find.byKey(const Key('phoneRow')), findsOneWidget);
-    expect(find.textContaining('পাবো'), findsOneWidget);
+    expect(find.text('পাবো '), findsOneWidget);
     expect(find.text('তাগাদা'), findsOneWidget);
     expect(find.text('রিপোর্ট'), findsOneWidget);
     expect(find.text('দিলাম/বেচা'), findsOneWidget);
@@ -188,7 +188,7 @@ void main() {
     await open(t, kind: PartyKind.supplier, phone: null);
     expect(find.text('তাগাদা'), findsNothing);
     expect(find.byKey(const Key('smsSwitch')), findsNothing);
-    expect(find.textContaining('দেবো'), findsOneWidget);
+    expect(find.text('দেবো '), findsOneWidget);
     await t.enterText(find.byKey(const Key('giveField')), '১০০');
     await t.pump();
     await confirm(t);

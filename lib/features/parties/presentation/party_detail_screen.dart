@@ -352,6 +352,7 @@ class _PartyDetailScreenState extends ConsumerState<PartyDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(myBusinessProvider); // রিপোর্ট/তাগাদায় দোকানের নাম লাগে
     final p = ref.watch(partyProvider(widget.partyId));
     if (p == null) {
       return Scaffold(
@@ -449,23 +450,24 @@ class _PartyDetailScreenState extends ConsumerState<PartyDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text.rich(TextSpan(children: [
-                      TextSpan(
-                          text: owed
+                    Row(crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                      Text(
+                          owed
                               ? (isCustomer ? 'পাবো ' : 'দেবো ')
                               : p.balancePaisa < 0
                                   ? 'অগ্রিম জমা '
-                                  : 'কোনো বাকি নেই ',
+                                  : 'কোনো বাকি নেই',
                           style: const TextStyle(
                               fontSize: 14, color: AppColors.secondaryText)),
                       if (p.balancePaisa != 0)
-                        TextSpan(
-                            text: formatTaka(p.balancePaisa.abs()),
+                        Text(formatTaka(p.balancePaisa.abs()),
                             style: TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.w700,
                                 color: color)),
-                    ])),
+                    ]),
                     Text(_ago(entries.isEmpty ? null : entries.first.createdAt),
                         style: const TextStyle(
                             fontSize: 12, color: AppColors.secondaryText)),
