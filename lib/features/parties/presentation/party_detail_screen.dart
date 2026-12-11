@@ -143,6 +143,22 @@ class _PartyDetailScreenState extends ConsumerState<PartyDetailScreen> {
     );
   }
 
+  Widget _thumb(String path, double size) => ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: Image.file(
+          File(path),
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => Container(
+            width: size,
+            height: size,
+            color: const Color(0xFFEDEDED),
+            child: const Icon(Icons.image_not_supported_outlined, size: 20),
+          ),
+        ),
+      );
+
   Future<void> _submit(Party p) async {
     if (!_valid || _busy) return;
     final isGive = _giveP > 0;
@@ -378,9 +394,12 @@ class _PartyDetailScreenState extends ConsumerState<PartyDetailScreen> {
         title: Row(children: [
           CircleAvatar(
             radius: 18,
-            backgroundColor: AppColors.primary,
+            backgroundColor: Colors.white,
             child: Text(initials,
-                style: const TextStyle(color: Colors.white, fontSize: 14)),
+                style: const TextStyle(
+                    color: AppColors.primary,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700)),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -397,11 +416,13 @@ class _PartyDetailScreenState extends ConsumerState<PartyDetailScreen> {
                     onTap: () => ref
                         .read(urlOpenerProvider)(Uri(scheme: 'tel', path: p.phone)),
                     child: Row(children: [
-                      const Icon(Icons.call, size: 14, color: AppColors.secondaryText),
+                      const Icon(Icons.call, size: 14, color: Colors.white),
                       const SizedBox(width: 4),
                       Text(toBanglaDigits(p.phone!),
                           style: const TextStyle(
-                              fontSize: 13, color: AppColors.secondaryText)),
+                              fontSize: 13,
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600)),
                     ]),
                   ),
               ],
@@ -556,6 +577,22 @@ class _PartyDetailScreenState extends ConsumerState<PartyDetailScreen> {
               ),
             ],
           ),
+          if (_photo != null) ...[
+            const SizedBox(height: 12),
+            Row(children: [
+              GestureDetector(
+                key: const Key('photoPreview'),
+                onTap: () => _showPhoto(_photo!),
+                child: _thumb(_photo!, 84),
+              ),
+              const SizedBox(width: 8),
+              IconButton(
+                tooltip: 'ছবি সরান',
+                icon: const Icon(Icons.close),
+                onPressed: () => setState(() => _photo = null),
+              ),
+            ]),
+          ],
           const SizedBox(height: 24),
           const Text('লেনদেনের ইতিহাস',
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
@@ -576,10 +613,10 @@ class _PartyDetailScreenState extends ConsumerState<PartyDetailScreen> {
                 isThreeLine: e.note != null,
                 leading: e.photoPath == null
                     ? null
-                    : IconButton(
-                        tooltip: 'ছবি দেখুন',
-                        icon: const Icon(Icons.image_outlined),
-                        onPressed: () => _showPhoto(e.photoPath!),
+                    : GestureDetector(
+                        key: Key('entryPhoto_${e.id}'),
+                        onTap: () => _showPhoto(e.photoPath!),
+                        child: _thumb(e.photoPath!, 48),
                       ),
                 trailing: Text(
                   '${e.deltaPaisa > 0 ? '+' : '-'}${formatTaka(e.deltaPaisa.abs())}',

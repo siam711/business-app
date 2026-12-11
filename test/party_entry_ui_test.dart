@@ -145,10 +145,13 @@ void main() {
     await t.tap(find.text('গ্যালারি'));
     await t.pumpAndSettle();
     expect(find.text('ছবি যোগ হয়েছে'), findsOneWidget);
+    expect(find.byKey(const Key('photoPreview')), findsOneWidget);
     await t.enterText(find.byKey(const Key('giveField')), '১০০');
     await t.pump();
     await confirm(t);
-    expect(find.byTooltip('ছবি দেখুন'), findsOneWidget);
+    expect(find.byKey(const Key('photoPreview')), findsNothing);
+    expect(find.byWidgetPredicate((w) => w.key.toString().contains('entryPhoto_')),
+        findsOneWidget);
     expect(find.text('ছবি যোগ হয়েছে'), findsNothing);
   });
 
