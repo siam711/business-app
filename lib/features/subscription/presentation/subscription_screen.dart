@@ -36,6 +36,10 @@ const _goldDark = Color(0xFFE2126D);
 const _goldMid = Color(0xFFE2126D);
 const _goldLight = Color(0xFFF58AB8);
 const _goldCream = Color(0xFFFDE8F1);
+const _pinkEnd = Color(0xFFF0508F);
+
+/// প্যাকেজ অনুযায়ী লেনদেন মেসেজের সংখ্যা (মাস → সংখ্যা)।
+int? messageQuota(int months) => switch (months) { 1 => 25, 3 => 75, 12 => 350, _ => null };
 
 class SubscriptionScreen extends ConsumerStatefulWidget {
   /// [feature]: কোন লক-করা ফিচারে চাপ দিয়ে এখানে আসা হয়েছে (বার্তা দেখাতে)।
