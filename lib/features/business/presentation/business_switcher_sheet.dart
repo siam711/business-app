@@ -24,45 +24,15 @@ class _SwitcherSheet extends ConsumerWidget {
   const _SwitcherSheet();
 
   Future<void> _edit(BuildContext context, WidgetRef ref, Business b) async {
-    final name = TextEditingController(text: b.name);
-    final address = TextEditingController(text: b.address ?? '');
-    final ok = await showDialog<bool>(
+    final r = await showDialog<(String, String)>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('ব্যবসার তথ্য বদলান'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(
-            key: const Key('editName'),
-            controller: name,
-            decoration: appInput(label: 'ব্যবসার নাম', icon: Icons.storefront_outlined),
-          ),
-          const SizedBox(height: 10),
-          TextField(
-            key: const Key('editAddress'),
-            controller: address,
-            decoration:
-                appInput(label: 'ঠিকানা (ঐচ্ছিক)', icon: Icons.location_on_outlined),
-          ),
-        ]),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('বাতিল')),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('সংরক্ষণ করুন')),
-        ],
-      ),
+      builder: (_) => _EditDialog(business: b),
     );
-    final newName = name.text.trim();
-    final newAddress = address.text.trim();
-    name.dispose();
-    address.dispose();
-    if (ok != true || newName.isEmpty || !context.mounted) return;
+    if (r == null || r.$1.isEmpty || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     try {
       await ref.read(businessRepositoryProvider).update(b.id,
-          name: newName, address: newAddress.isEmpty ? null : newAddress);
+          name: r.$1, address: r.$2.isEmpty ? null : r.$2);
       ref.invalidate(myBusinessesProvider);
       messenger.showSnackBar(const SnackBar(content: Text('সংরক্ষণ হয়েছে')));
     } on AppException catch (e) {
@@ -198,4 +168,52 @@ class _BusinessTile extends ConsumerWidget {
       const Divider(height: 1),
     ]);
   }
+}
+
+class _EditDialog extends StatefulWidget {
+  const _EditDialog({required this.business});
+  final Business business;
+
+  @override
+  State<_EditDialog> createState() => _EditDialogState();
+}
+
+class _EditDialogState extends State<_EditDialog> {
+  late final _name = TextEditingController(text: widget.business.name);
+  late final _address = TextEditingController(text: widget.business.address ?? '');
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _address.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: const Text('ব্যবসার তথ্য বদলান'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(
+            key: const Key('editName'),
+            controller: _name,
+            decoration: appInput(label: 'ব্যবসার নাম', icon: Icons.storefront_outlined),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            key: const Key('editAddress'),
+            controller: _address,
+            decoration:
+                appInput(label: 'ঠিকানা (ঐচ্ছিক)', icon: Icons.location_on_outlined),
+          ),
+        ]),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('বাতিল')),
+          FilledButton(
+              onPressed: () =>
+                  Navigator.pop(context, (_name.text.trim(), _address.text.trim())),
+              child: const Text('সংরক্ষণ করুন')),
+        ],
+      );
 }
