@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../subscription/application/gold_gate.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/money/money_format.dart';
 import '../../../core/theme/app_colors.dart';
@@ -99,11 +98,6 @@ class _SwitcherSheet extends ConsumerWidget {
                         const SnackBar(content: Text('সর্বোচ্চ ৫টি ব্যবসা খোলা যায়।')))
                     : () async {
                         final nav = Navigator.of(context);
-                        if (list.isNotEmpty &&
-                            !await goldOpen(context, ref, GoldFeature.extraBusiness)) {
-                          return;
-                        }
-                        if (!nav.mounted) return;
                         final added = await nav.push<Business>(MaterialPageRoute(
                             builder: (_) => const BusinessSetupScreen(additional: true)));
                         if (added != null) {

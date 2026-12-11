@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../subscription/application/gold_gate.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/money/money_format.dart';
 import '../../../core/share/document_preview_screen.dart';
@@ -239,9 +238,7 @@ class _PartyDetailScreenState extends ConsumerState<PartyDetailScreen> {
     }
   }
 
-  Future<void> _report(Party p, List<PartyEntry> entries) async {
-    if (!await goldOpen(context, ref, GoldFeature.download)) return;
-    if (!mounted) return;
+  void _report(Party p, List<PartyEntry> entries) {
     final biz = ref.read(myBusinessProvider).valueOrNull?.name ?? 'আমাদের দোকান';
     Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => DocumentPreviewScreen(
