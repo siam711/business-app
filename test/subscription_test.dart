@@ -69,7 +69,10 @@ void main() {
     addTearDown(t.view.reset);
     final f = fake ?? FakeSub();
     await t.pumpWidget(ProviderScope(
-      overrides: [subscriptionRepositoryProvider.overrideWithValue(f)],
+      overrides: [
+        subscriptionRepositoryProvider.overrideWithValue(f),
+        paymentPollIntervalProvider.overrideWithValue(const Duration(milliseconds: 100)),
+      ],
       child: const MaterialApp(home: SubscriptionScreen()),
     ));
     await t.pumpAndSettle();
@@ -77,14 +80,32 @@ void main() {
   }
 
   group('গ্রাহক স্ক্রিন', () {
-    testWidgets('ফ্রি অবস্থা, প্ল্যান ও পেমেন্ট নম্বর দেখায়', (t) async {
+    Future<void> openPay(WidgetTester t, {String plan = 'p3', String method = 'method_nagad'}) async {
+      await t.tap(find.byKey(Key('plan_$plan')));
+      await t.pump();
+      await t.tap(find.byKey(const Key('nextBtn')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(Key(method)));
+      await t.pump();
+      await t.tap(find.byKey(const Key('methodNext')));
+      await t.pumpAndSettle();
+    }
+
+    Future<void> fill(WidgetTester t, String sender, String trx) async {
+      await t.enterText(find.widgetWithText(TextField, 'যে নম্বর থেকে টাকা পাঠিয়েছেন'), sender);
+      await t.enterText(find.widgetWithText(TextField, 'ট্রানজ্যাকশন আইডি (TrxID)'), trx);
+      await t.pump();
+    }
+
+    testWidgets('ফ্রি অবস্থা, প্যাকেজ কার্ড ও সুবিধা দেখায়', (t) async {
       await pumpUser(t);
       expect(find.text('আপনি ফ্রি ভার্সনে আছেন'), findsOneWidget);
-      expect(find.text('৳৬০.০০'), findsOneWidget);
-      expect(find.text('৳১৭০.০০'), findsOneWidget);
-      expect(find.textContaining('০১৭১১১১১১১১'), findsOneWidget);
-      expect(find.textContaining('পরে ক্লাউড ব্যাকআপ'), findsNothing); // পেওয়াল চালু অবস্থার লেখা
-      expect(find.textContaining('ক্লাউড ব্যাকআপ নেওয়া'), findsOneWidget);
+      expect(find.text('৳৬০.০০'), findsWidgets);
+      expect(find.text('৳১৭০.০০'), findsWidgets);
+      expect(find.text('রেগুলার'), findsOneWidget);
+      expect(find.text('বেস্ট ডিল'), findsOneWidget);
+      expect(find.textContaining('ক্লাউড ব্যাকআপ'), findsWidgets);
+      expect(find.byKey(const Key('nextBtn')), findsOneWidget);
     });
 
     testWidgets('পেওয়াল বন্ধ থাকলে "এখন সব খোলা" বার্তা', (t) async {
@@ -104,44 +125,107 @@ void main() {
       expect(find.textContaining('মেয়াদ শেষ:'), findsOneWidget);
     });
 
-    testWidgets('প্ল্যান না বেছে বা ভুল তথ্যে জমা হয় না', (t) async {
-      final f = await pumpUser(t);
-      await t.tap(find.text('অনুরোধ পাঠান'));
+    testWidgets('পরবর্তী চাপলে নিচ থেকে বিকাশ/নগদ বেছে নেওয়ার পপআপ ওঠে; না বাছলে এগোনো যায় না', (t) async {
+      await pumpUser(t);
+      await t.tap(find.byKey(const Key('nextBtn')));
       await t.pumpAndSettle();
-      expect(find.text('আগে একটি প্ল্যান বাছুন।'), findsOneWidget);
-      await t.tap(find.text('৩ মাস'));
-      await t.enterText(find.widgetWithText(TextField, 'যে নম্বর থেকে টাকা পাঠিয়েছেন'), '12345');
-      await t.enterText(find.widgetWithText(TextField, 'ট্রানজ্যাকশন আইডি (TrxID)'), 'ab');
-      await t.pump();
-      await t.tap(find.text('অনুরোধ পাঠান'));
+      expect(find.text('পেমেন্টের মাধ্যম সিলেক্ট করি'), findsOneWidget);
+      expect(find.byKey(const Key('method_bkash')), findsOneWidget);
+      expect(find.byKey(const Key('method_nagad')), findsOneWidget);
+      // মাধ্যম না বেছে পরবর্তী চাপলে কিছু হয় না
+      await t.tap(find.byKey(const Key('methodNext')));
+      await t.pumpAndSettle();
+      expect(find.text('যে নম্বর থেকে টাকা পাঠিয়েছেন'), findsNothing);
+    });
+
+    testWidgets('মাধ্যম বাছলে কীভাবে পেমেন্ট করবেন ও নম্বর দেখায়', (t) async {
+      await pumpUser(t);
+      await openPay(t, method: 'method_bkash');
+      expect(find.textContaining('কীভাবে পেমেন্ট করবেন'), findsOneWidget);
+      expect(find.textContaining('০১৭১১১১১১১১'), findsWidgets);
+      expect(find.byKey(const Key('copyNumber')), findsOneWidget);
+      expect(find.byKey(const Key('confirmPay')), findsOneWidget);
+    });
+
+    testWidgets('ভুল নম্বর বা TrxID দিলে জমা হয় না', (t) async {
+      final f = await pumpUser(t);
+      await openPay(t);
+      await fill(t, '12345', 'ab');
+      await t.tap(find.byKey(const Key('confirmPay')));
       await t.pumpAndSettle();
       expect(find.textContaining('১১ অঙ্কের সেই নম্বর'), findsOneWidget);
       expect(find.textContaining('৬-২০ অক্ষরের'), findsOneWidget);
       expect(f.submitted, isEmpty);
     });
 
-    testWidgets('সঠিক তথ্য: নিশ্চিত করে জমা; বাংলা অঙ্ক ও ছোট হাতের TrxID ঠিক হয়', (t) async {
+    testWidgets('সঠিক তথ্য: জমা হয় (বাংলা অঙ্ক ও ছোট হাতের TrxID ঠিক), তারপর "অপেক্ষা করুন" পপআপ', (t) async {
       final f = await pumpUser(t);
-      await t.tap(find.text('৩ মাস'));
-      await t.tap(find.text('নগদ'));
-      await t.enterText(find.widgetWithText(TextField, 'যে নম্বর থেকে টাকা পাঠিয়েছেন'), '০১৮১২৩৪৫৬৭৮');
-      await t.enterText(find.widgetWithText(TextField, 'ট্রানজ্যাকশন আইডি (TrxID)'), 'abc 12345');
+      await openPay(t);
+      await fill(t, '০১৮১২৩৪৫৬৭৮', 'abc 12345');
+      await t.tap(find.byKey(const Key('confirmPay')));
       await t.pump();
-      await t.tap(find.text('অনুরোধ পাঠান'));
-      await t.pumpAndSettle();
-      expect(find.text('অনুরোধ পাঠাবেন?'), findsOneWidget);
-      await t.tap(find.text('না'));
-      await t.pumpAndSettle();
-      expect(f.submitted, isEmpty);
-      await t.tap(find.text('অনুরোধ পাঠান'));
-      await t.pumpAndSettle();
-      await t.tap(find.text('হ্যাঁ, পাঠান'));
-      await t.pumpAndSettle();
+      await t.pump(const Duration(milliseconds: 400));
+      await t.pump(const Duration(milliseconds: 400));
       expect(f.submitted.single, ('p3', PayMethod.nagad, '01812345678', 'ABC12345'));
-      expect(find.textContaining('অনুরোধ জমা হয়েছে'), findsOneWidget);
+      expect(find.byKey(const Key('waitTitle')), findsOneWidget);
+      expect(find.text('দয়া করে অপেক্ষা করুন'), findsOneWidget);
+      expect(find.text('আপনার পেমেন্ট যাচাই হচ্ছে।'), findsOneWidget);
+      await t.tap(find.byKey(const Key('waitClose')));
+      await t.pumpAndSettle();
     });
 
-    testWidgets('একই TrxID আগে ব্যবহার হলে স্পষ্ট বার্তা', (t) async {
+    testWidgets('মালিক অনুমোদন করলে পপআপ নিজে থেকেই "যাচাই হয়েছে" হয়ে যায়', (t) async {
+      final f = await pumpUser(t);
+      await openPay(t);
+      await fill(t, '01812345678', 'ABC12345');
+      await t.tap(find.byKey(const Key('confirmPay')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 400));
+      await t.pump(const Duration(milliseconds: 400));
+      expect(find.text('দয়া করে অপেক্ষা করুন'), findsOneWidget);
+      f.requests = [
+        PaymentRequest(id: '1', planName: '৩ মাস', months: 3, amountPaisa: 17000, method: PayMethod.nagad,
+            trxId: 'ABC12345', status: PaymentStatus.approved, rejectReason: null, createdAt: DateTime(2026, 12, 9)),
+      ];
+      await t.pump(const Duration(milliseconds: 100));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text('পেমেন্ট যাচাই হয়েছে'), findsOneWidget);
+      await t.tap(find.byKey(const Key('waitClose')));
+      await t.pumpAndSettle();
+    });
+
+    testWidgets('মালিক বাতিল করলে কারণসহ দেখায়', (t) async {
+      final f = await pumpUser(t);
+      await openPay(t);
+      await fill(t, '01812345678', 'ABC12345');
+      await t.tap(find.byKey(const Key('confirmPay')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 400));
+      await t.pump(const Duration(milliseconds: 400));
+      f.requests = [
+        PaymentRequest(id: '1', planName: '৩ মাস', months: 3, amountPaisa: 17000, method: PayMethod.nagad,
+            trxId: 'ABC12345', status: PaymentStatus.rejected, rejectReason: 'টাকা আসেনি', createdAt: DateTime(2026, 12, 9)),
+      ];
+      await t.pump(const Duration(milliseconds: 100));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text('পেমেন্ট যাচাই করা যায়নি'), findsOneWidget);
+      expect(find.textContaining('টাকা আসেনি'), findsOneWidget);
+      await t.tap(find.byKey(const Key('waitClose')));
+      await t.pumpAndSettle();
+    });
+
+    testWidgets('জমা দিতে গিয়ে ত্রুটি হলে পপআপেই বার্তা, অপেক্ষার পপআপ আসে না', (t) async {
+      final f = FakeSub()..failWith = const PostgrestException(message: 'dup', code: '23505');
+      await pumpUser(t, fake: f);
+      await openPay(t);
+      await fill(t, '01812345678', 'ABC12345');
+      await t.tap(find.byKey(const Key('confirmPay')));
+      await t.pumpAndSettle();
+      expect(find.textContaining('আগেই ব্যবহার'), findsOneWidget);
+      expect(find.byKey(const Key('waitTitle')), findsNothing);
+    });
+
+    testWidgets('ত্রুটির বার্তাগুলো বাংলায় স্পষ্ট', (t) async {
       expect(paymentErrorText(const PostgrestException(message: 'dup', code: '23505')),
           contains('আগেই ব্যবহার'));
       expect(paymentErrorText(const PostgrestException(message: 'x', code: '54000')),
@@ -165,15 +249,23 @@ void main() {
       expect(find.textContaining('বাতিল: টাকা আসেনি'), findsOneWidget);
     });
 
-    testWidgets('পেমেন্ট নম্বর না থাকলে জমা বন্ধ', (t) async {
+    testWidgets('একটি মাধ্যমের নম্বর না থাকলে সেটি বন্ধ থাকে', (t) async {
       final f = FakeSub()
         ..st = const SubscriptionStatus(expiresAt: null, active: false, enforced: true,
-            bkashNumber: '', nagadNumber: '', note: '');
+            bkashNumber: '01711111111', nagadNumber: '', note: '');
       await pumpUser(t, fake: f);
-      final btn = t.widget<FilledButton>(find.widgetWithText(FilledButton, 'অনুরোধ পাঠান'));
-      expect(btn.onPressed, isNull);
+      await t.tap(find.byKey(const Key('nextBtn')));
+      await t.pumpAndSettle();
+      expect(find.text('এখন চালু নেই'), findsOneWidget);
+      await t.tap(find.byKey(const Key('method_nagad')));
+      await t.pump();
+      await t.tap(find.byKey(const Key('methodNext')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('confirmPay')), findsNothing);
     });
   });
+
+
 
   group('অ্যাডমিন ট্যাব', () {
     Future<FakeAdminSub> pumpAdmin(WidgetTester t) async {
@@ -188,6 +280,11 @@ void main() {
       await t.pumpAndSettle();
       return f;
     }
+
+    testWidgets('অপেক্ষায়/অনুমোদিত/বাতিলের সারাংশ দেখায়', (t) async {
+      await pumpAdmin(t);
+      expect(find.text('অপেক্ষায় ১ · অনুমোদিত ০ · বাতিল ১'), findsOneWidget);
+    });
 
     testWidgets('অনুমোদন: নিশ্চিতকরণ চায়, হ্যাঁ বললে পাঠায়', (t) async {
       final f = await pumpAdmin(t);

@@ -15,3 +15,7 @@ final subscriptionPlansProvider =
 final myPaymentRequestsProvider =
     FutureProvider.autoDispose<List<PaymentRequest>>(
         (ref) => ref.watch(subscriptionRepositoryProvider).myRequests());
+
+/// পেমেন্ট যাচাইয়ের অপেক্ষার পপআপ কত সময় পরপর অবস্থা দেখবে (টেস্টে ছোট করা হয়)।
+final paymentPollIntervalProvider =
+    Provider<Duration>((ref) => const Duration(seconds: 8));

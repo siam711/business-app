@@ -207,6 +207,18 @@ class AdminSubscriptionTab extends ConsumerWidget {
           data: (list) => list.isEmpty
               ? const Text('কোনো অনুরোধ নেই', style: TextStyle(color: AppColors.secondaryText))
               : Column(children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                          'অপেক্ষায় ${toBanglaDigits('${list.where((p) => p.status == 'pending').length}')}'
+                          ' · অনুমোদিত ${toBanglaDigits('${list.where((p) => p.status == 'approved').length}')}'
+                          ' · বাতিল ${toBanglaDigits('${list.where((p) => p.status == 'rejected').length}')}',
+                          key: const Key('paySummary'),
+                          style: const TextStyle(fontWeight: FontWeight.w700)),
+                    ),
+                  ),
                   for (final p in list)
                     Card(
                       color: p.pending ? AppColors.primarySoft : AppColors.card,
