@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../subscription/application/gold_gate.dart';
 import '../../../core/money/money_format.dart';
 import '../../../core/share/document_preview_screen.dart';
 import '../../../core/theme/app_colors.dart';
@@ -35,12 +36,14 @@ class _Picker extends StatelessWidget {
       );
 }
 
-void _openPreview(BuildContext context, WidgetRef ref,
+Future<void> _openPreview(BuildContext context, WidgetRef ref,
     {required String title,
     required String rowsHeader,
     required ReportTotals totals,
     required List<ReportRowData> rows,
-    required String fileBase}) {
+    required String fileBase}) async {
+  if (!await goldOpen(context, ref, GoldFeature.download)) return;
+  if (!context.mounted) return;
   final name = ref.read(myBusinessProvider).valueOrNull?.name ?? 'আমার ব্যবসা';
   Navigator.of(context).push(MaterialPageRoute(
     builder: (_) => DocumentPreviewScreen(

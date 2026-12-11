@@ -9,6 +9,7 @@ import '../../admin/presentation/admin_screen.dart';
 import '../../backup/presentation/backup_screen.dart';
 import '../../privacy/privacy_screen.dart';
 import '../../push/push_service.dart';
+import '../../subscription/application/gold_gate.dart';
 import '../../subscription/presentation/subscription_screen.dart';
 import '../../products/presentation/products_screen.dart';
 import '../../purchases/presentation/purchases_list_screen.dart';
@@ -48,6 +49,12 @@ class MorePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    const goldLocks = {
+      'তাগাদা পাঠাই': GoldFeature.groupReminder,
+      'জনপ্রিয় পণ্য': GoldFeature.ranking,
+      'কম বিক্রি পণ্য': GoldFeature.ranking,
+    };
+    final locked = ref.watch(goldLockedProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('আরও')),
       body: ListView(
@@ -100,9 +107,16 @@ class MorePage extends ConsumerWidget {
               child: ListTile(
                 leading: Icon(e.$1, color: AppColors.darkOrange),
                 title: Text(e.$2),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context)
-                    .push(MaterialPageRoute(builder: (_) => e.$3)),
+                trailing: goldLocks.containsKey(e.$2) && locked
+                    ? const Icon(Icons.lock_outline, size: 20, color: Color(0xFF8A6A2C))
+                    : const Icon(Icons.chevron_right),
+                onTap: () async {
+                  final feature = goldLocks[e.$2];
+                  if (feature != null && !await goldOpen(context, ref, feature)) return;
+                  if (!context.mounted) return;
+                  await Navigator.of(context)
+                      .push(MaterialPageRoute(builder: (_) => e.$3));
+                },
               ),
             ),
             const SizedBox(height: 12),

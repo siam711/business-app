@@ -32,8 +32,15 @@ String paymentErrorText(Object e) {
 
 /// সাবস্ক্রিপশন নেওয়া: প্যাকেজ বাছা → পরবর্তী → মাধ্যম (বিকাশ/নগদ) → টাকা পাঠিয়ে নম্বর ও TrxID দিয়ে কনফার্ম
 /// → "যাচাই হচ্ছে" পপআপ → মালিক অনুমোদন করলে চালু।
+const _goldDark = Color(0xFF8A6A2C);
+const _goldMid = Color(0xFFC9A55C);
+const _goldLight = Color(0xFFEAD7AA);
+const _goldCream = Color(0xFFFAF3E3);
+
 class SubscriptionScreen extends ConsumerStatefulWidget {
-  const SubscriptionScreen({super.key});
+  /// [feature]: কোন লক-করা ফিচারে চাপ দিয়ে এখানে আসা হয়েছে (বার্তা দেখাতে)।
+  const SubscriptionScreen({super.key, this.feature});
+  final String? feature;
 
   @override
   ConsumerState<SubscriptionScreen> createState() => _SubscriptionScreenState();
@@ -54,64 +61,129 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
     final selected = (_planId ?? plans.first.id) == p.id;
     final perDay = formatTaka((p.pricePaisa / (p.months * 30)).round());
     final badge = _badge(plans, i);
-    return GestureDetector(
-      key: Key('plan_${p.id}'),
-      onTap: () => setState(() => _planId = p.id),
-      child: Container(
-        width: 128,
-        margin: const EdgeInsets.only(right: 10),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-              color: selected ? AppColors.primary : const Color(0xFFDDDDDD),
-              width: selected ? 2 : 1),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          children: [
-            Container(
-              height: 24,
-              width: double.infinity,
-              alignment: Alignment.center,
-              color: selected ? AppColors.primarySoft : Colors.transparent,
-              child: Text(badge,
+    return Expanded(
+      child: GestureDetector(
+        key: Key('plan_${p.id}'),
+        onTap: () => setState(() => _planId = p.id),
+        child: Container(
+          margin: EdgeInsets.only(right: i == plans.length - 1 ? 0 : 10),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+                color: selected ? _goldDark : const Color(0xFFE3E3E3),
+                width: selected ? 1.6 : 1),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              Container(
+                height: 22,
+                width: double.infinity,
+                alignment: Alignment.center,
+                color: selected ? _goldMid : const Color(0xFFEDEDED),
+                child: Text(badge,
+                    style: TextStyle(
+                        fontSize: 11,
+                        color: selected ? Colors.black87 : AppColors.secondaryText)),
+              ),
+              const SizedBox(height: 12),
+              Text(p.name,
                   style: TextStyle(
-                      fontSize: 12,
-                      color: selected ? AppColors.primary : AppColors.secondaryText)),
-            ),
-            const SizedBox(height: 8),
-            Text(p.name,
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 4),
-            Text(formatTaka(p.pricePaisa),
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 10),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              color: selected ? AppColors.primarySoft : const Color(0xFFF1F1F1),
-              alignment: Alignment.center,
-              child: Text('$perDay প্রতিদিন',
-                  style: const TextStyle(fontSize: 11.5, color: AppColors.secondaryText)),
-            ),
-          ],
+                      fontSize: 14.5,
+                      color: selected ? Colors.black : AppColors.secondaryText)),
+              const SizedBox(height: 4),
+              Text(formatTaka(p.pricePaisa),
+                  style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                      color: selected ? Colors.black : AppColors.secondaryText)),
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                color: selected ? _goldCream : const Color(0xFFEDEDED),
+                alignment: Alignment.center,
+                child: Text('$perDay প্রতিদিন',
+                    style: const TextStyle(fontSize: 10.5, color: AppColors.secondaryText)),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _benefit(IconData icon, String text) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+  Widget _benefit(IconData icon, String title, String sub) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 7),
         child: Row(children: [
           CircleAvatar(
-              radius: 24,
+              radius: 22,
               backgroundColor: const Color(0xFFF1F1F4),
-              child: Icon(icon, color: AppColors.text)),
+              child: Icon(icon, size: 22, color: AppColors.text)),
           const SizedBox(width: 14),
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 15))),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 1),
+              Text(sub,
+                  style: const TextStyle(fontSize: 11.5, color: AppColors.secondaryText)),
+            ]),
+          ),
         ]),
       );
+
+  void _compare() {
+    Widget row(String name, String free, String gold, {bool head = false}) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          child: Row(children: [
+            Expanded(
+                flex: 5,
+                child: Text(name,
+                    style: TextStyle(
+                        fontSize: 12.5, fontWeight: head ? FontWeight.w800 : FontWeight.w500))),
+            Expanded(
+                flex: 2,
+                child: Text(free,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                        fontSize: 12.5, fontWeight: head ? FontWeight.w800 : FontWeight.w500))),
+            Expanded(
+                flex: 2,
+                child: Text(gold,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: head ? FontWeight.w800 : FontWeight.w700,
+                        color: head ? _goldDark : Colors.black))),
+          ]),
+        );
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: Colors.white,
+      builder: (_) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('ফ্রি ও গোল্ডের পার্থক্য',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            row('সুবিধা', 'ফ্রি', 'গোল্ড', head: true),
+            const Divider(height: 1),
+            row('বিক্রি, কেনা, বাকি, নগদ খাতা', '✓', '✓'),
+            row('ব্যবসার খাতা', '১টি', '৫টি'),
+            row('স্টক সমন্বয়', '✗', '✓'),
+            row('জনপ্রিয় ও কম বিক্রির পণ্য', '✗', '✓'),
+            row('গ্রুপ তাগাদা', '✗', '✓'),
+            row('রিপোর্ট ডাউনলোড', '✗', '✓'),
+            row('ক্লাউড ব্যাকআপ', '✗', '✓'),
+            row('আগের ব্যাকআপ ফিরিয়ে আনা', '✓', '✓'),
+          ]),
+        ),
+      ),
+    );
+  }
 
   Future<void> _next(SubscriptionStatus s, List<SubscriptionPlan> plans) async {
     final plan = plans.firstWhere((p) => p.id == (_planId ?? plans.first.id));
@@ -144,20 +216,51 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
     final list = plans.valueOrNull;
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(title: const Text('সাবস্ক্রিপশন')),
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
+        title: const Text('Khatazo গোল্ড কিনুন',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+        actions: [
+          IconButton(
+              key: const Key('infoBtn'),
+              tooltip: 'পার্থক্য দেখুন',
+              onPressed: _compare,
+              icon: const Icon(Icons.info_outline)),
+        ],
+      ),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: SizedBox(
-            height: 52,
-            child: FilledButton(
-              key: const Key('nextBtn'),
-              onPressed: s == null || list == null || list.isEmpty
-                  ? null
-                  : () => _next(s, list),
-              child: const Text('পরবর্তী', style: TextStyle(fontSize: 17)),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Opacity(
+              opacity: s == null || list == null || list.isEmpty ? 0.5 : 1,
+              child: Material(
+                color: Colors.transparent,
+                child: Ink(
+                  height: 46,
+                  decoration: const BoxDecoration(
+                    borderRadius: BorderRadius.all(Radius.circular(26)),
+                    gradient: LinearGradient(colors: [_goldMid, _goldLight]),
+                  ),
+                  child: InkWell(
+                    key: const Key('nextBtn'),
+                    borderRadius: BorderRadius.circular(26),
+                    onTap: s == null || list == null || list.isEmpty
+                        ? null
+                        : () => _next(s, list),
+                    child: const Center(
+                        child: Text('পরবর্তী',
+                            style: TextStyle(fontSize: 14, color: Colors.black87))),
+                  ),
+                ),
+              ),
             ),
-          ),
+            const SizedBox(height: 10),
+            const Text('পেমেন্ট যাচাই হলে গোল্ড চালু হবে।',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 10.5, color: AppColors.secondaryText)),
+          ]),
         ),
       ),
       body: RefreshIndicator(
@@ -169,65 +272,105 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (widget.feature != null)
+              Container(
+                key: const Key('lockBanner'),
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                    color: _goldCream, borderRadius: BorderRadius.circular(10)),
+                child: Row(children: [
+                  const Icon(Icons.lock_outline, size: 20, color: _goldDark),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text('"${widget.feature}" গোল্ডের সুবিধা। গোল্ড নিলে এটি খুলে যাবে।',
+                        style: const TextStyle(fontSize: 12.5)),
+                  ),
+                ]),
+              ),
             status.when(
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (_, __) => const Text(
                   'অবস্থা জানা যায়নি। ইন্টারনেট দেখে নিচে টেনে রিফ্রেশ করুন।',
-                  style: TextStyle(color: AppColors.warning)),
-              data: (s) => Card(
-                color: s.active ? AppColors.primarySoft : AppColors.card,
-                margin: EdgeInsets.zero,
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(children: [
-                        Icon(s.active ? Icons.workspace_premium : Icons.lock_open_outlined,
-                            color: AppColors.primary),
-                        const SizedBox(width: 8),
-                        Text(s.active ? 'সাবস্ক্রিপশন চালু আছে' : 'আপনি ফ্রি ভার্সনে আছেন',
-                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                      ]),
-                      if (s.expiresAt != null) ...[
-                        const SizedBox(height: 6),
-                        Text(s.active
-                            ? 'মেয়াদ শেষ: ${formatDateTimeBn(s.expiresAt!)}'
-                            : 'মেয়াদ শেষ হয়েছে: ${formatDateTimeBn(s.expiresAt!)}'),
-                      ],
-                      const SizedBox(height: 8),
+                  style: TextStyle(color: AppColors.warning, fontSize: 12.5)),
+              data: (s) => Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                    color: s.active ? _goldCream : const Color(0xFFF6F6F6),
+                    borderRadius: BorderRadius.circular(10)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      Icon(s.active ? Icons.workspace_premium : Icons.lock_open_outlined,
+                          size: 20, color: _goldDark),
+                      const SizedBox(width: 8),
+                      Text(s.active ? 'সাবস্ক্রিপশন চালু আছে' : 'আপনি ফ্রি ভার্সনে আছেন',
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                    ]),
+                    if (s.expiresAt != null) ...[
+                      const SizedBox(height: 4),
                       Text(
-                          s.enforced
-                              ? 'পেইড সুবিধা: ক্লাউড ব্যাকআপ নেওয়া। (আগের ব্যাকআপ থেকে ফিরিয়ে আনা সবসময় চলবে।)'
-                              : 'এখন সব সুবিধা সবার জন্য খোলা। পরে ক্লাউড ব্যাকআপের মতো কিছু সুবিধা শুধু সাবস্ক্রাইবারদের জন্য হবে।',
-                          style: const TextStyle(color: AppColors.secondaryText)),
+                          s.active
+                              ? 'মেয়াদ শেষ: ${formatDateTimeBn(s.expiresAt!)}'
+                              : 'মেয়াদ শেষ হয়েছে: ${formatDateTimeBn(s.expiresAt!)}',
+                          style: const TextStyle(fontSize: 12)),
                     ],
-                  ),
+                    if (!s.enforced) ...[
+                      const SizedBox(height: 4),
+                      const Text(
+                          'এখন সব সুবিধা সবার জন্য খোলা। পরে নিচের সুবিধাগুলো শুধু গোল্ড সাবস্ক্রাইবারদের জন্য হবে।',
+                          style: TextStyle(fontSize: 12, color: AppColors.secondaryText)),
+                    ],
+                  ],
                 ),
               ),
             ),
-            const SizedBox(height: 20),
-            const Text('প্যাকেজ সিলেক্ট করুন',
-                style: TextStyle(fontSize: 14, color: AppColors.secondaryText)),
+            const SizedBox(height: 18),
+            const Text('Khatazo গোল্ড প্যাকেজ সিলেক্ট করুন',
+                style: TextStyle(fontSize: 12.5, color: AppColors.secondaryText)),
             const SizedBox(height: 10),
             plans.when(
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (_, __) => const Text('প্যাকেজ আনা যায়নি। নিচে টেনে রিফ্রেশ করুন।'),
               data: (list) => SizedBox(
-                height: 148,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
+                height: 128,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [for (var i = 0; i < list.length; i++) _planCard(list, i)],
                 ),
               ),
             ),
-            const SizedBox(height: 18),
-            const Text('সাবস্ক্রিপশনের সুবিধা সমূহ',
-                style: TextStyle(fontSize: 14, color: AppColors.secondaryText)),
+            const SizedBox(height: 20),
+            const Text('Khatazo গোল্ড-এর সুবিধা সমূহ',
+                style: TextStyle(fontSize: 12.5, color: AppColors.secondaryText)),
             const SizedBox(height: 6),
-            _benefit(Icons.cloud_upload_outlined, 'ক্লাউড ব্যাকআপ: ফোন হারালেও হিসাব থাকবে'),
-            _benefit(Icons.event_repeat, 'প্রতিদিন অটো ব্যাকআপ'),
-            _benefit(Icons.phonelink_setup, 'নতুন ফোনে এক চাপে হিসাব ফিরিয়ে আনা'),
+            _benefit(Icons.menu_book_outlined, '৫টি ব্যবসার খাতা',
+                'একই অ্যাপে ৫টি ব্যবসার আলাদা হিসাব (ফ্রি-তে ১টি)'),
+            _benefit(Icons.inventory_2_outlined, 'স্টক সমন্বয়',
+                'পণ্যের স্টক বাড়ানো-কমানো ও হিসাব মেলানো'),
+            _benefit(Icons.leaderboard_outlined, 'জনপ্রিয় ও কম বিক্রির পণ্য',
+                'কোন পণ্য বেশি চলছে আর কোনটা কম, এক নজরে'),
+            _benefit(Icons.notifications_active_outlined, 'গ্রুপ তাগাদা',
+                'সব বাকির গ্রাহককে একসাথে তাগাদা'),
+            _benefit(Icons.download_outlined, 'রিপোর্ট ডাউনলোড',
+                'বিক্রি-লাভের রিপোর্ট ও গ্রাহকের বিবরণ PDF বা ছবিতে'),
+            _benefit(Icons.cloud_upload_outlined, 'ক্লাউড ব্যাকআপ',
+                'প্রতিদিন অটো ব্যাকআপ, ফোন হারালেও হিসাব থাকবে'),
+            const SizedBox(height: 6),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: InkWell(
+                key: const Key('compareLink'),
+                onTap: _compare,
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 6),
+                  child: Text('ফ্রি ও গোল্ডের পার্থক্য দেখুন',
+                      style: TextStyle(
+                          fontSize: 12.5, decoration: TextDecoration.underline)),
+                ),
+              ),
+            ),
             const SizedBox(height: 20),
             const Text('আমার অনুরোধ',
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
@@ -319,7 +462,7 @@ class _PaySheetState extends ConsumerState<_PaySheet> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-                color: selected ? AppColors.primary : const Color(0xFFDDDDDD),
+                color: selected ? _goldDark : const Color(0xFFDDDDDD),
                 width: selected ? 2.5 : 1),
           ),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -342,13 +485,13 @@ class _PaySheetState extends ConsumerState<_PaySheet> {
         child: Row(children: [
           const CircleAvatar(
             radius: 26,
-            backgroundColor: AppColors.primarySoft,
-            child: Icon(Icons.workspace_premium, color: AppColors.primary),
+            backgroundColor: _goldCream,
+            child: Icon(Icons.workspace_premium, color: _goldDark),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Khatazo সাবস্ক্রিপশন',
+              const Text('Khatazo গোল্ড',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
               Text(widget.plan.name,
                   style: const TextStyle(fontSize: 13, color: AppColors.secondaryText)),
@@ -357,10 +500,10 @@ class _PaySheetState extends ConsumerState<_PaySheet> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
-                color: AppColors.primarySoft, borderRadius: BorderRadius.circular(18)),
+                color: _goldLight, borderRadius: BorderRadius.circular(18)),
             child: Text(formatTaka(widget.plan.pricePaisa),
                 style: const TextStyle(
-                    fontWeight: FontWeight.w800, color: AppColors.primary)),
+                    fontWeight: FontWeight.w800, color: Colors.black87)),
           ),
         ]),
       );
@@ -433,6 +576,7 @@ class _PaySheetState extends ConsumerState<_PaySheet> {
                 height: 52,
                 child: FilledButton(
                   key: const Key('methodNext'),
+                  style: FilledButton.styleFrom(backgroundColor: _goldMid, foregroundColor: Colors.black87),
                   onPressed: _method == null ? null : () => setState(() => _second = true),
                   child: const Text('পরবর্তী', style: TextStyle(fontSize: 17)),
                 ),
@@ -510,6 +654,7 @@ class _PaySheetState extends ConsumerState<_PaySheet> {
                   height: 52,
                   child: FilledButton(
                     key: const Key('confirmPay'),
+                    style: FilledButton.styleFrom(backgroundColor: _goldMid, foregroundColor: Colors.black87),
                     onPressed: _busy ? null : _confirm,
                     child: Text(_busy ? 'পাঠানো হচ্ছে...' : 'কনফার্ম করুন',
                         style: const TextStyle(fontSize: 17)),

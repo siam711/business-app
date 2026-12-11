@@ -1,6 +1,7 @@
 import 'package:business_app/features/admin/application/admin_providers.dart';
 import 'package:business_app/features/admin/domain/admin_subscription.dart';
 import 'package:business_app/features/admin/presentation/admin_subscription_tab.dart';
+import 'package:business_app/features/subscription/application/gold_gate.dart';
 import 'package:business_app/features/subscription/application/subscription_providers.dart';
 import 'package:business_app/features/subscription/domain/subscription.dart';
 import 'package:business_app/features/subscription/presentation/subscription_screen.dart';
@@ -266,6 +267,88 @@ void main() {
   });
 
 
+
+  group('গোল্ড লক', () {
+    Future<List<bool>> pumpGate(WidgetTester t, SubscriptionStatus st, {bool failStatus = false}) async {
+      t.view.physicalSize = const Size(1080, 3200);
+      t.view.devicePixelRatio = 2;
+      addTearDown(t.view.reset);
+      final f = FakeSub()..st = st;
+      final results = <bool>[];
+      await t.pumpWidget(ProviderScope(
+        overrides: [
+          if (!failStatus) subscriptionRepositoryProvider.overrideWithValue(f),
+        ],
+        child: MaterialApp(
+          home: Consumer(
+            builder: (ctx, ref, _) => Scaffold(
+              body: Center(
+                child: TextButton(
+                  key: const Key('try'),
+                  onPressed: () async =>
+                      results.add(await goldOpen(ctx, ref, GoldFeature.stock)),
+                  child: const Text('চেষ্টা'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ));
+      await t.tap(find.byKey(const Key('try')));
+      await t.pumpAndSettle();
+      return results;
+    }
+
+    const free = SubscriptionStatus(
+        expiresAt: null, active: false, enforced: true,
+        bkashNumber: '01711111111', nagadNumber: '', note: '');
+
+    testWidgets('ফ্রি ও পেওয়াল চালু: গোল্ড পেজে নিয়ে যায়, বার্তায় ফিচারের নাম থাকে', (t) async {
+      final r = await pumpGate(t, free);
+      expect(find.byType(SubscriptionScreen), findsOneWidget);
+      expect(find.byKey(const Key('lockBanner')), findsOneWidget);
+      expect(find.textContaining('"স্টক সমন্বয়" গোল্ডের সুবিধা'), findsOneWidget);
+      expect(r, isEmpty); // এখনো ফেরেনি
+      await t.pageBack();
+      await t.pumpAndSettle();
+      expect(r, [false]);
+    });
+
+    testWidgets('পেওয়াল বন্ধ থাকলে সরাসরি খোলে', (t) async {
+      final r = await pumpGate(
+          t,
+          const SubscriptionStatus(expiresAt: null, active: false, enforced: false,
+              bkashNumber: '', nagadNumber: '', note: ''));
+      expect(find.byType(SubscriptionScreen), findsNothing);
+      expect(r, [true]);
+    });
+
+    testWidgets('গোল্ড চালু থাকলে খোলে', (t) async {
+      final r = await pumpGate(
+          t,
+          SubscriptionStatus(expiresAt: DateTime(2099), active: true, enforced: true,
+              bkashNumber: '', nagadNumber: '', note: ''));
+      expect(r, [true]);
+    });
+
+    testWidgets('অবস্থা জানা না গেলে (অফলাইন) দোকানির কাজ আটকায় না', (t) async {
+      final r = await pumpGate(t, free, failStatus: true);
+      expect(find.byType(SubscriptionScreen), findsNothing);
+      expect(r, [true]);
+    });
+
+    testWidgets('গোল্ড পেজে সুবিধার তালিকা ও পার্থক্যের টেবিল আছে', (t) async {
+      await pumpUser(t);
+      expect(find.text('৫টি ব্যবসার খাতা'), findsOneWidget);
+      expect(find.text('স্টক সমন্বয়'), findsOneWidget);
+      expect(find.text('গ্রুপ তাগাদা'), findsOneWidget);
+      expect(find.text('রিপোর্ট ডাউনলোড'), findsOneWidget);
+      await t.tap(find.byKey(const Key('infoBtn')));
+      await t.pumpAndSettle();
+      expect(find.text('ফ্রি ও গোল্ডের পার্থক্য'), findsOneWidget);
+      expect(find.text('১টি'), findsOneWidget);
+    });
+  });
 
   group('অ্যাডমিন ট্যাব', () {
     Future<FakeAdminSub> pumpAdmin(WidgetTester t) async {

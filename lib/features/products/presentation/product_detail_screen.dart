@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../subscription/application/gold_gate.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/money/money_format.dart';
 import '../../../core/theme/app_colors.dart';
@@ -113,9 +114,13 @@ class ProductDetailScreen extends ConsumerWidget {
               foregroundColor: AppColors.darkOrange,
               minimumSize: const Size.fromHeight(48),
             ),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-              builder: (_) => StockAdjustScreen(product: p),
-            )),
+            onPressed: () async {
+              if (!await goldOpen(context, ref, GoldFeature.stock)) return;
+              if (!context.mounted) return;
+              await Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => StockAdjustScreen(product: p),
+              ));
+            },
           ),
           const SizedBox(height: 20),
           const Text('স্টকের হিসাব',
