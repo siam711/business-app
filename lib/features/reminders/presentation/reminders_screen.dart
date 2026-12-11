@@ -69,7 +69,7 @@ class RemindersScreen extends ConsumerWidget {
                     onTap: () => showModalBottomSheet<void>(
                       context: context,
                       isScrollControlled: true,
-                      builder: (_) => _ReminderSheet(party: p, businessName: bizName),
+                      builder: (_) => ReminderSheet(party: p, businessName: bizName),
                     ),
                   ),
                 ),
@@ -82,16 +82,16 @@ class RemindersScreen extends ConsumerWidget {
   }
 }
 
-class _ReminderSheet extends ConsumerStatefulWidget {
-  const _ReminderSheet({required this.party, required this.businessName});
+class ReminderSheet extends ConsumerStatefulWidget {
+  const ReminderSheet({super.key, required this.party, required this.businessName});
   final Party party;
   final String businessName;
 
   @override
-  ConsumerState<_ReminderSheet> createState() => _ReminderSheetState();
+  ConsumerState<ReminderSheet> createState() => _ReminderSheetState();
 }
 
-class _ReminderSheetState extends ConsumerState<_ReminderSheet> {
+class _ReminderSheetState extends ConsumerState<ReminderSheet> {
   late final TextEditingController _msg;
   String? _error;
 

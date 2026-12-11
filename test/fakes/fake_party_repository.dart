@@ -46,7 +46,8 @@ class FakePartyRepository implements PartyRepository {
 
   _Rec _find(String id) => _recs.firstWhere((r) => r.id == id);
 
-  void _add(_Rec r, PartyEntryKind k, int delta, String? note) {
+  void _add(_Rec r, PartyEntryKind k, int delta, String? note,
+      {DateTime? at, String? photoPath}) {
     r.entries.insert(
       0,
       PartyEntry(
@@ -54,7 +55,8 @@ class FakePartyRepository implements PartyRepository {
           kind: k,
           deltaPaisa: delta,
           note: note,
-          createdAt: DateTime(2026, 12, 7, 10, _n)),
+          photoPath: photoPath,
+          createdAt: at ?? DateTime(2026, 12, 7, 10, _n)),
     );
   }
 
@@ -93,12 +95,27 @@ class FakePartyRepository implements PartyRepository {
 
   @override
   Future<void> recordPayment(String id,
-      {required int amountPaisa, String? note}) async {
+      {required int amountPaisa,
+      String? note,
+      DateTime? at,
+      String? photoPath}) async {
     final r = _find(id);
     if (amountPaisa > r.balance) {
       throw const AppException('বাকির চেয়ে বেশি টাকা লেখা যাবে না।');
     }
-    _add(r, PartyEntryKind.payment, -amountPaisa, note);
+    _add(r, PartyEntryKind.payment, -amountPaisa, note,
+        at: at, photoPath: photoPath);
+    _tick.add(null);
+  }
+
+  @override
+  Future<void> recordCredit(String id,
+      {required int amountPaisa,
+      String? note,
+      DateTime? at,
+      String? photoPath}) async {
+    _add(_find(id), PartyEntryKind.credit, amountPaisa, note,
+        at: at, photoPath: photoPath);
     _tick.add(null);
   }
 

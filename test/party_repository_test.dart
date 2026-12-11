@@ -95,4 +95,55 @@ void main() {
     expect(got.phone, isNull);
     expect(got.address, 'ঢাকা');
   });
+
+  test('বাকি যোগ: বাকি বাড়ে, নগদে হাত পড়ে না, ছবির পথ থাকে', () async {
+    final p = await rahim(opening: 0);
+    await repo.recordCredit(p.id,
+        amountPaisa: 30000, note: 'চাল', photoPath: '/data/x.jpg');
+    final list = await repo.watchAll(PartyKind.customer).first;
+    expect(list.single.balancePaisa, 30000);
+    final e = (await repo.watchEntries(p.id).first).single;
+    expect(e.kind, PartyEntryKind.credit);
+    expect(e.deltaPaisa, 30000);
+    expect(e.note, 'চাল');
+    expect(e.photoPath, '/data/x.jpg');
+    expect((await db.select(db.cashEntries).get()), isEmpty);
+  });
+
+  test('বাকি যোগ: শূন্য বা ভবিষ্যতের তারিখ চলবে না', () async {
+    final p = await rahim(opening: 0);
+    await expectLater(
+        repo.recordCredit(p.id, amountPaisa: 0), throwsA(isA<AppException>()));
+    await expectLater(
+        repo.recordCredit(p.id,
+            amountPaisa: 100, at: DateTime(2026, 12, 20)),
+        throwsA(isA<AppException>()));
+    await expectLater(
+        repo.recordPayment(p.id, amountPaisa: 100, at: DateTime(2026, 12, 20)),
+        throwsA(isA<AppException>()));
+    expect((await repo.watchEntries(p.id).first), isEmpty);
+  });
+
+  test('পুরোনো তারিখ: ইতিহাসে সঠিক ক্রমে, জমার নগদও সেই দিনে', () async {
+    final p = await rahim(opening: 50000);
+    await repo.recordPayment(p.id,
+        amountPaisa: 10000, at: DateTime(2026, 12, 3));
+    await repo.recordCredit(p.id, amountPaisa: 5000); // আজ
+    final e = await repo.watchEntries(p.id).first;
+    expect(e.first.kind, PartyEntryKind.credit); // নতুন তারিখ আগে
+    final pay = e.firstWhere((x) => x.kind == PartyEntryKind.payment);
+    expect(pay.createdAt.day, 3);
+    final cash = await db.select(db.cashEntries).get();
+    expect(cash.single.createdAt.day, 3);
+    expect((await repo.watchAll(PartyKind.customer).first).single.balancePaisa,
+        45000);
+  });
+
+  test('ছবির ঘর সহ ব্যাকআপ-পুনরুদ্ধার পথ ঠিক থাকে (নতুন ঘরসহ টেবিল)', () async {
+    final p = await rahim(opening: 0);
+    await repo.recordCredit(p.id, amountPaisa: 700, photoPath: '/a/b.jpg');
+    final rows = await db.customSelect(
+        'SELECT photo_path FROM party_entries').get();
+    expect(rows.single.read<String>('photo_path'), '/a/b.jpg');
+  });
 }

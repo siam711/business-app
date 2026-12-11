@@ -38,10 +38,12 @@ void main() {
 
     await t.tap(find.text('রহিম'));
     await t.pumpAndSettle();
-    await t.tap(find.text('টাকা পেলাম'));
+    await t.enterText(find.byKey(const Key('getField')), '২০০');
+    await t.pump();
+    await t.tap(find.byKey(const Key('confirmEntry')));
     await t.pumpAndSettle();
-    await t.enterText(find.byType(TextField).first, '২০০');
-    await t.tap(find.text('নিশ্চিত করুন'));
+    expect(find.text('সংরক্ষণ করবেন?'), findsOneWidget);
+    await t.tap(find.text('হ্যাঁ, সংরক্ষণ করুন'));
     await t.pumpAndSettle();
     expect(find.text('৳৩০০.০০'), findsWidgets);
   });

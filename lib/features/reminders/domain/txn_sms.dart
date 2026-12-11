@@ -33,6 +33,15 @@ String paymentSms({
   return b.toString();
 }
 
+String creditSms({
+  required String name,
+  required String business,
+  required int amountPaisa,
+  required int balanceAfterPaisa,
+}) =>
+    'আসসালামু আলাইকুম $name, $business-এ আপনার নামে ${formatTaka(amountPaisa)} বাকি যোগ হয়েছে। '
+    'আপনার মোট বাকি ${formatTaka(balanceAfterPaisa)}।';
+
 /// "লেনদেনের পর SMS-এর অপশন" সেটিং, ফোনেই রাখা হয়। ডিফল্টে চালু।
 class SmsPrefs {
   static const _name = 'smsprompt';

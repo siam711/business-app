@@ -16,6 +16,7 @@ enum PartyKind {
 enum PartyEntryKind {
   opening('opening', 'শুরুর বাকি'),
   payment('payment', 'টাকা লেনদেন'),
+  credit('credit', 'বাকি যোগ'),
   adjustment('adjustment', 'সমন্বয়'),
   sale('sale', 'বাকিতে বিক্রি'),
   saleCancel('sale_cancel', 'বিক্রি বাতিল'),
@@ -62,6 +63,7 @@ class PartyEntry {
     required this.deltaPaisa,
     this.note,
     required this.createdAt,
+    this.photoPath,
   });
 
   final String id;
@@ -71,4 +73,22 @@ class PartyEntry {
   final int deltaPaisa;
   final String? note;
   final DateTime createdAt;
+
+  /// ফোনে রাখা ছবির ফাইল (ক্লাউড ব্যাকআপে ছবি যায় না)।
+  final String? photoPath;
+}
+
+extension PartyEntryLabel on PartyEntryKind {
+  /// কাস্টমার ও সাপ্লায়ারের জন্য আলাদা ভাষা।
+  String labelFor(PartyKind party) {
+    final customer = party == PartyKind.customer;
+    switch (this) {
+      case PartyEntryKind.credit:
+        return customer ? 'বাকিতে দিলাম' : 'বাকিতে নিলাম';
+      case PartyEntryKind.payment:
+        return customer ? 'টাকা পেলাম' : 'টাকা দিলাম';
+      default:
+        return label;
+    }
+  }
 }

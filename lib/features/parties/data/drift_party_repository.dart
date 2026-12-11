@@ -78,8 +78,9 @@ class DriftPartyRepository implements PartyRepository {
     PartyEntryKind kind,
     int delta,
     String? note,
-    DateTime at,
-  ) =>
+    DateTime at, {
+    String? photoPath,
+  }) =>
       _db.into(_db.partyEntries).insert(PartyEntriesCompanion.insert(
             id: _uuid.v4(),
             businessId: _businessId,
@@ -88,7 +89,21 @@ class DriftPartyRepository implements PartyRepository {
             deltaPaisa: delta,
             note: Value(note),
             createdAt: at,
+            photoPath: Value(photoPath),
           ));
+
+  /// ভবিষ্যতের তারিখ বাদ। নির্বাচিত দিনের সাথে এখনকার সময় জুড়ে দেয় (ক্রম ঠিক রাখতে)।
+  DateTime _when(DateTime? chosen) {
+    final now = _now();
+    if (chosen == null) return now;
+    final day = DateTime(chosen.year, chosen.month, chosen.day);
+    final today = DateTime(now.year, now.month, now.day);
+    if (day.isAfter(today)) {
+      throw const AppException('ভবিষ্যতের তারিখ দেওয়া যাবে না।');
+    }
+    if (day == today) return now;
+    return DateTime(day.year, day.month, day.day, now.hour, now.minute, now.second);
+  }
 
   void _validateName(String name, PartyKind kind) {
     if (name.trim().isEmpty) {
@@ -153,19 +168,23 @@ class DriftPartyRepository implements PartyRepository {
 
   @override
   Future<void> recordPayment(String id,
-      {required int amountPaisa, String? note}) async {
+      {required int amountPaisa,
+      String? note,
+      DateTime? at,
+      String? photoPath}) async {
     if (amountPaisa <= 0) {
       throw const AppException('টাকার অঙ্ক শূন্যের বেশি হতে হবে।');
     }
+    final when = _when(at);
     await _db.transaction(() async {
       final party = await _require(id);
       final balance = await _balanceOf(id);
       if (amountPaisa > balance) {
         throw const AppException('বাকির চেয়ে বেশি টাকা লেখা যাবে না।');
       }
-      final at = _now();
       await _insertEntry(
-          id, PartyEntryKind.payment, -amountPaisa, _clean(note), at);
+          id, PartyEntryKind.payment, -amountPaisa, _clean(note), when,
+          photoPath: photoPath);
       // কাস্টমার দিলে নগদ বাড়ে; সাপ্লায়ারকে দিলে নগদ কমে।
       final isCustomer = party.kind == PartyKind.customer.code;
       await _db.into(_db.cashEntries).insert(CashEntriesCompanion.insert(
@@ -176,8 +195,26 @@ class DriftPartyRepository implements PartyRepository {
                 : CashKinds.supplierPayment,
             deltaPaisa: isCustomer ? amountPaisa : -amountPaisa,
             refId: Value(id),
-            createdAt: at,
+            createdAt: when,
           ));
+    });
+  }
+
+  @override
+  Future<void> recordCredit(String id,
+      {required int amountPaisa,
+      String? note,
+      DateTime? at,
+      String? photoPath}) async {
+    if (amountPaisa <= 0) {
+      throw const AppException('টাকার অঙ্ক শূন্যের বেশি হতে হবে।');
+    }
+    final when = _when(at);
+    await _db.transaction(() async {
+      await _require(id);
+      await _insertEntry(
+          id, PartyEntryKind.credit, amountPaisa, _clean(note), when,
+          photoPath: photoPath);
     });
   }
 
@@ -227,6 +264,7 @@ class DriftPartyRepository implements PartyRepository {
               deltaPaisa: r.deltaPaisa,
               note: r.note,
               createdAt: r.createdAt,
+              photoPath: r.photoPath,
             ),
         ]);
   }
