@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
-import '../../../core/utils/date_format.dart';
+import '../../../core/money/money_format.dart';
 import '../../reminders/application/reminder_providers.dart';
 import '../application/support_providers.dart';
 import '../domain/support_faq.dart';
