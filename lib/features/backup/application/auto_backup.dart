@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/network/network_error.dart';
 import '../../../core/storage/local_cache.dart';
 import '../domain/backup.dart';
 import 'backup_providers.dart';
@@ -35,6 +36,17 @@ class AutoBackupPrefs {
   static set lastOk(DateTime? v) => _write({..._read(), 'ok': v?.toIso8601String()});
   static set lastTry(DateTime? v) => _write({..._read(), 'try': v?.toIso8601String()});
 
+  /// শেষ সফল ব্যাকআপের সময় ফোনে মোট কত সারি ছিল (এরপর নতুন এন্ট্রি হলে বোঝা যায়)।
+  static int? get rowsAtOk => _read()['rowsAtOk'] as int?;
+  static set rowsAtOk(int? v) => _write({..._read(), 'rowsAtOk': v});
+
+  /// নেট না থাকায় ব্যাকআপ আটকে আছে; নেট এলেই আগে ব্যাকআপ নেওয়া হবে।
+  static bool get offlineSeen => _read()['offline'] == true;
+  static set offlineSeen(bool v) => _write({..._read(), 'offline': v});
+
+  static DateTime? get lastProbe => _time('probe');
+  static set lastProbe(DateTime? v) => _write({..._read(), 'probe': v?.toIso8601String()});
+
   static DateTime? _time(String k) {
     final s = _read()[k];
     return s is String ? DateTime.tryParse(s) : null;
@@ -55,24 +67,65 @@ class AutoBackupService {
   static const every = Duration(hours: 4);
   static const retryAfter = Duration(hours: 1);
 
+  /// নতুন এন্ট্রি হলে নেট এসেছে কি না দেখার ব্যবধান।
+  static const probeEvery = Duration(minutes: 2);
+
   Future<AutoBackupOutcome> runIfDue() async {
     if (!AutoBackupPrefs.enabled) return AutoBackupOutcome.off;
     final now = _now();
     final ok = AutoBackupPrefs.lastOk;
     final tried = AutoBackupPrefs.lastTry;
-    if (ok != null && now.difference(ok) < every) return AutoBackupOutcome.notDue;
-    if (tried != null && now.difference(tried) < retryAfter) return AutoBackupOutcome.notDue;
+    final probed = AutoBackupPrefs.lastProbe;
+    final due = ok == null || now.difference(ok) >= every;
+    final catchUp = AutoBackupPrefs.offlineSeen;
+
+    if (!due && !catchUp) {
+      // সময় হয়নি। তবে নেট ছাড়া নতুন এন্ট্রি জমেছে কি না দেখি।
+      final base = AutoBackupPrefs.rowsAtOk;
+      if (base == null) return AutoBackupOutcome.notDue;
+      if (probed != null && now.difference(probed) < probeEvery) {
+        return AutoBackupOutcome.notDue;
+      }
+      AutoBackupPrefs.lastProbe = now;
+      try {
+        if (await _local.countRows() == base) return AutoBackupOutcome.notDue;
+        await _cloud.fetchInfo(); // নেট আছে কি না যাচাই
+      } catch (e) {
+        if (isNetworkError(e)) AutoBackupPrefs.offlineSeen = true;
+      }
+      return AutoBackupOutcome.notDue;
+    }
+
+    if (catchUp) {
+      if (probed != null && now.difference(probed) < probeEvery) {
+        return AutoBackupOutcome.notDue;
+      }
+      AutoBackupPrefs.lastProbe = now;
+    } else if (tried != null && now.difference(tried) < retryAfter) {
+      return AutoBackupOutcome.notDue;
+    }
+
     AutoBackupPrefs.lastTry = now;
     try {
       final rows = await _local.countRows();
-      if (rows == 0) return AutoBackupOutcome.empty;
+      if (rows == 0) {
+        AutoBackupPrefs.offlineSeen = false;
+        return AutoBackupOutcome.empty;
+      }
       // নতুন বা পুরোনো ফোনে কম হিসাব নিয়ে ক্লাউডের ভালো ব্যাকআপ যেন ঢেকে না যায়
       final info = await _cloud.fetchInfo();
-      if (info != null && rows < info.rowCount) return AutoBackupOutcome.staleDevice;
+      if (info != null && rows < info.rowCount) {
+        AutoBackupPrefs.offlineSeen = false;
+        return AutoBackupOutcome.staleDevice;
+      }
       await _backup.backupNow();
       AutoBackupPrefs.lastOk = _now();
+      AutoBackupPrefs.rowsAtOk = rows;
+      AutoBackupPrefs.offlineSeen = false;
       return AutoBackupOutcome.done;
-    } catch (_) {
+    } catch (e) {
+      // নেটের সমস্যা হলে মনে রাখি: নেট এলেই (২ মিনিটের মধ্যে) ব্যাকআপ নেওয়া হবে।
+      if (isNetworkError(e)) AutoBackupPrefs.offlineSeen = true;
       return AutoBackupOutcome.failed;
     }
   }
@@ -111,8 +164,8 @@ class _AutoBackupRunnerState extends ConsumerState<AutoBackupRunner>
     final d = ref.read(autoBackupDelayProvider);
     if (d > Duration.zero) {
       _timer = Timer(d, _run);
-      // অ্যাপ খোলা থাকলেও প্রতি আধা ঘণ্টায় দেখে, ৪ ঘণ্টা পার হলে ব্যাকআপ নেয়।
-      _periodic = Timer.periodic(const Duration(minutes: 30), (_) => _run());
+      // অ্যাপ খোলা থাকলে প্রতি ২ মিনিটে হালকা করে দেখে: ৪ ঘণ্টা পার হলে, বা নেট ছাড়া করা এন্ট্রি নেট আসার পর, ব্যাকআপ নেয়।
+      _periodic = Timer.periodic(const Duration(minutes: 2), (_) => _run());
     }
   }
 

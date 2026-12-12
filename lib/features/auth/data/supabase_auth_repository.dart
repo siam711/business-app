@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/network/network_error.dart';
 import '../../../core/storage/local_cache.dart';
 import '../domain/auth_repository.dart';
 
@@ -142,8 +143,8 @@ bool isSamePasswordError(Object e) =>
 
 /// Supabase-এর ত্রুটিকে বাংলা বার্তায় বদলায়। [afterCodeUsed] সত্য হলে কোডটি আগেই খরচ হয়ে গেছে।
 AppException translateAuthError(Object e, {bool afterCodeUsed = false}) {
-  if (e is SocketException) {
-    return const AppException('ইন্টারনেট নেই। সংযোগ দেখে আবার চেষ্টা করুন।');
+  if (isNetworkError(e)) {
+    return const AppException('ইন্টারনেট নেই। লগইন বা অ্যাকাউন্ট খুলতে প্রথমবার ইন্টারনেট লাগে। সংযোগ দেখে আবার চেষ্টা করুন।');
   }
   if (e is AuthException) {
     final code = e.code ?? '';

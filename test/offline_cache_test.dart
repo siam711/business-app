@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +10,22 @@ import 'package:business_app/features/business/application/business_providers.da
 import 'package:business_app/features/business/data/business_cache.dart';
 import 'package:business_app/features/business/domain/business.dart';
 import 'package:business_app/features/business/domain/business_repository.dart';
+
+class _HangRepo implements BusinessRepository {
+  @override
+  Future<List<Business>> fetchAll() => Completer<List<Business>>().future; // কখনো শেষ হয় না
+  @override
+  Future<Business> update(String id, {required String name, String? address}) =>
+      throw UnimplementedError();
+  @override
+  Future<Business> create({
+    required String ownerName,
+    required String name,
+    required BusinessType type,
+    String? address,
+  }) =>
+      throw UnimplementedError();
+}
 
 class _Repo implements BusinessRepository {
   _Repo(this.online);
@@ -78,6 +95,21 @@ void main() {
     c.invalidate(myBusinessesProvider);
     expect((await c.read(myBusinessProvider.future))?.name, 'রহিম স্টোর');
     expect((await c.read(myBusinessesProvider.future)).length, 2);
+  });
+
+  test('নেট আটকে (ঝুলে) থাকলেও ৩ সেকেন্ড পর ফোনে রাখা ব্যবসা দিয়ে অ্যাপ খোলে', () async {
+    BusinessCache.saveAll('u1', const [
+      Business(id: 'b1', ownerName: 'রহিম', name: 'রহিম স্টোর', type: BusinessType.grocery),
+    ]);
+    final c = ProviderContainer(overrides: [
+      businessRepositoryProvider.overrideWithValue(_HangRepo()),
+      currentUserIdProvider.overrideWith((ref) => Stream.value('u1')),
+    ]);
+    addTearDown(c.dispose);
+    await c.read(currentUserIdProvider.future);
+    final sw = Stopwatch()..start();
+    expect((await c.read(myBusinessProvider.future))?.name, 'রহিম স্টোর');
+    expect(sw.elapsed, lessThan(const Duration(seconds: 8)));
   });
 
   test('আগে কখনো না দেখা থাকলে অফলাইনে ত্রুটি আসে', () async {

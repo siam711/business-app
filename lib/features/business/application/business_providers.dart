@@ -19,7 +19,11 @@ final myBusinessesProvider = FutureProvider<List<Business>>((ref) async {
   final userId = ref.watch(currentUserIdProvider).valueOrNull;
   if (userId == null) return const [];
   try {
-    final list = await ref.watch(businessRepositoryProvider).fetchAll();
+    // নেট ধীর হলে ৩ সেকেন্ড পর ফোনে রাখা তালিকায় চলে যায়, যাতে অ্যাপ ঝুলে না থাকে।
+    final list = await ref
+        .watch(businessRepositoryProvider)
+        .fetchAll()
+        .timeout(const Duration(seconds: 3));
     BusinessCache.saveAll(userId, list);
     return list;
   } catch (_) {
