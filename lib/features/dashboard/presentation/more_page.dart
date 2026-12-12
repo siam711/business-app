@@ -100,7 +100,7 @@ class MorePage extends ConsumerWidget {
             color: AppColors.card,
             margin: EdgeInsets.zero,
             child: ListTile(
-              leading: const Icon(Icons.storefront, color: AppColors.darkOrange),
+              leading: const Icon(Icons.storefront, color: AppColors.primary),
               title: Text(business.name,
                   style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text(
@@ -110,53 +110,69 @@ class MorePage extends ConsumerWidget {
               isThreeLine: business.address != null,
             ),
           ),
-          const SizedBox(height: 12),
-          Card(
-            color: AppColors.card,
-            margin: EdgeInsets.zero,
-            child: ListTile(
-              leading: const Icon(Icons.inventory_2_outlined,
-                  color: AppColors.darkOrange),
-              title: const Text('পণ্য ও স্টক'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const ProductsScreen()),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          for (final e in [
-            (Icons.sell_outlined, 'বিক্রির তালিকা', const SalesListScreen()),
-            (Icons.shopping_cart_outlined, 'কেনার তালিকা', const PurchasesListScreen()),
-            (Icons.calculate_outlined, 'হিসাবের ক্যালকুলেটর', const CalculatorScreen()),
-            (Icons.notifications_active_outlined, 'তাগাদা পাঠাই', const RemindersScreen()),
-            (Icons.star_outline, 'জনপ্রিয় পণ্য', const ProductRankingScreen(popular: true)),
-            (Icons.trending_down, 'কম বিক্রি পণ্য', const ProductRankingScreen(popular: false)),
-            (Icons.flag_outlined, 'ব্যবসার পরিকল্পনা', const PlanScreen()),
-            (Icons.workspace_premium_outlined, 'সাবস্ক্রিপশন', const SubscriptionScreen()),
-            (Icons.cloud_upload_outlined, 'ডেটা ব্যাকআপ ও পুনরুদ্ধার', const BackupScreen()),
-            (Icons.pin_outlined, 'নিরাপত্তা পিন', const PinSettingsScreen()),
-            (Icons.privacy_tip_outlined, 'প্রাইভেসি পলিসি', const PrivacyScreen()),
+          const SizedBox(height: 16),
+          for (final g in <(String, List<(IconData, String, Widget)>)>[
+            ('ব্যবসা', [
+              (Icons.inventory_2_outlined, 'পণ্য ও স্টক', const ProductsScreen()),
+              (Icons.sell_outlined, 'বিক্রির তালিকা', const SalesListScreen()),
+              (Icons.shopping_cart_outlined, 'কেনার তালিকা', const PurchasesListScreen()),
+              (Icons.notifications_active_outlined, 'তাগাদা পাঠাই', const RemindersScreen()),
+              (Icons.calculate_outlined, 'হিসাবের ক্যালকুলেটর', const CalculatorScreen()),
+            ]),
+            ('বিশ্লেষণ', [
+              (Icons.star_outline, 'জনপ্রিয় পণ্য', const ProductRankingScreen(popular: true)),
+              (Icons.trending_down, 'কম বিক্রি পণ্য', const ProductRankingScreen(popular: false)),
+              (Icons.flag_outlined, 'ব্যবসার পরিকল্পনা', const PlanScreen()),
+            ]),
+            ('নিরাপত্তা ও ব্যাকআপ', [
+              (Icons.cloud_upload_outlined, 'ডেটা ব্যাকআপ ও পুনরুদ্ধার', const BackupScreen()),
+              (Icons.pin_outlined, 'নিরাপত্তা পিন', const PinSettingsScreen()),
+            ]),
+            ('অ্যাকাউন্ট', [
+              (Icons.workspace_premium_outlined, 'সাবস্ক্রিপশন', const SubscriptionScreen()),
+              (Icons.privacy_tip_outlined, 'প্রাইভেসি পলিসি', const PrivacyScreen()),
+            ]),
           ]) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 0, 6),
+              child: Text(g.$1,
+                  style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.secondaryText)),
+            ),
             Card(
               color: AppColors.card,
               margin: EdgeInsets.zero,
-              child: ListTile(
-                leading: Icon(e.$1, color: AppColors.darkOrange),
-                title: Text(e.$2),
-                trailing: goldLocks.containsKey(e.$2) && locked
-                    ? const Icon(Icons.lock_outline, size: 20, color: Color(0xFFE2126D))
-                    : const Icon(Icons.chevron_right),
-                onTap: () async {
-                  final feature = goldLocks[e.$2];
-                  if (feature != null && !await goldOpen(context, ref, feature)) return;
-                  if (!context.mounted) return;
-                  await Navigator.of(context)
-                      .push(MaterialPageRoute(builder: (_) => e.$3));
-                },
-              ),
+              clipBehavior: Clip.antiAlias,
+              child: Column(children: [
+                for (var i = 0; i < g.$2.length; i++) ...[
+                  if (i > 0) const Divider(height: 1, indent: 56),
+                  ListTile(
+                    leading: Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                          color: AppColors.primarySoft,
+                          borderRadius: BorderRadius.circular(10)),
+                      child: Icon(g.$2[i].$1, size: 20, color: AppColors.primary),
+                    ),
+                    title: Text(g.$2[i].$2),
+                    trailing: goldLocks.containsKey(g.$2[i].$2) && locked
+                        ? const Icon(Icons.lock_outline, size: 20, color: Color(0xFFE2126D))
+                        : const Icon(Icons.chevron_right),
+                    onTap: () async {
+                      final feature = goldLocks[g.$2[i].$2];
+                      if (feature != null && !await goldOpen(context, ref, feature)) return;
+                      if (!context.mounted) return;
+                      await Navigator.of(context)
+                          .push(MaterialPageRoute(builder: (_) => g.$2[i].$3));
+                    },
+                  ),
+                ],
+              ]),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
           ],
           if (ref.watch(isAdminProvider).valueOrNull == true) ...[
             Card(
@@ -164,7 +180,7 @@ class MorePage extends ConsumerWidget {
               margin: EdgeInsets.zero,
               child: ListTile(
                 leading: const Icon(Icons.admin_panel_settings_outlined,
-                    color: AppColors.darkOrange),
+                    color: AppColors.primary),
                 title: const Text('অ্যাডমিন (শুধু মালিক)'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(

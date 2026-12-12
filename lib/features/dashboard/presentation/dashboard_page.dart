@@ -377,13 +377,19 @@ class _Shortcuts extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.start,
             children: [
-              const SizedBox(height: 6),
-              Icon(icon, size: 30, color: color),
-              const SizedBox(height: 6),
+              const SizedBox(height: 4),
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.12), shape: BoxShape.circle),
+                child: Icon(icon, size: 24, color: color),
+              ),
+              const SizedBox(height: 5),
               Text(label,
                   textAlign: TextAlign.center,
                   maxLines: 2,
-                  style: const TextStyle(fontSize: 13, color: AppColors.text)),
+                  style: const TextStyle(fontSize: 12.5, color: AppColors.text)),
             ],
           ),
         );
@@ -393,7 +399,7 @@ class _Shortcuts extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       mainAxisSpacing: 2,
       crossAxisSpacing: 4,
-      childAspectRatio: 1.05,
+      childAspectRatio: 0.92,
       children: [
         item('বিক্রি করুন', Icons.sell_outlined, const Color(0xFF27934A), onSell),
         item('পণ্য কিনুন', Icons.shopping_cart_outlined, const Color(0xFFF08A24), onBuy),
