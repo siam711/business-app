@@ -6,6 +6,7 @@ import 'package:business_app/core/errors/app_exception.dart';
 import 'package:business_app/features/backup/application/backup_providers.dart';
 import 'package:business_app/features/backup/application/backup_service.dart';
 import 'package:business_app/features/backup/application/data_export.dart';
+import 'package:business_app/features/backup/application/photo_backup.dart';
 import 'package:business_app/features/backup/data/db_snapshot.dart';
 import 'package:business_app/features/backup/domain/backup.dart';
 import 'package:business_app/features/backup/presentation/backup_screen.dart';
@@ -216,7 +217,8 @@ void main() {
       await t.pumpWidget(ProviderScope(
         overrides: [
           cloudBackupRepositoryProvider.overrideWithValue(cloud),
-          photoCloudRepositoryProvider.overrideWithValue(FakePhotoCloud()),
+          photoBackupProvider.overrideWithValue(PhotoBackup(
+              db, FakePhotoCloud(), () async => Directory.systemTemp)),
           localSnapshotProvider.overrideWithValue(DbSnapshot(db)),
         ],
         child: const MaterialApp(home: BackupScreen()),
