@@ -1,6 +1,8 @@
 import 'package:business_app/features/announcements/application/announcement_providers.dart';
 import 'package:business_app/features/announcements/domain/announcement.dart';
 import 'package:business_app/features/auth/application/auth_providers.dart';
+import 'package:business_app/features/backup/application/backup_providers.dart';
+import 'package:business_app/features/backup/domain/backup.dart';
 import 'package:business_app/features/banners/application/banner_providers.dart';
 import 'package:business_app/features/banners/domain/app_banner.dart';
 import 'package:business_app/features/banners/presentation/banner_carousel.dart';
@@ -62,6 +64,15 @@ void _tall(WidgetTester t) {
   t.view.physicalSize = const Size(1080, 2600);
   t.view.devicePixelRatio = 2.0;
   addTearDown(t.view.reset);
+}
+
+class _NoRows implements LocalDataSnapshot {
+  @override
+  Future<BackupPayload> export() async => throw UnimplementedError();
+  @override
+  Future<int> restore(String data) async => 0;
+  @override
+  Future<int> countRows() async => 0;
 }
 
 void main() {
@@ -151,6 +162,7 @@ void main() {
     final auth = FakeAuthRepository(userId: 'u1');
     await t.pumpWidget(ProviderScope(
       overrides: [
+        localSnapshotProvider.overrideWithValue(_NoRows()),
         authRepositoryProvider.overrideWithValue(auth),
         latestAnnouncementProvider.overrideWith((ref) async => null),
         announcementRepositoryProvider.overrideWithValue(FakeAnnouncementRepository([])),

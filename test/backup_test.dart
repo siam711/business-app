@@ -50,6 +50,16 @@ class FakeCloud implements CloudBackupRepository {
   Future<String?> download({String? id}) async => stored?.data;
 }
 
+class FakePhotoCloud implements PhotoCloudRepository {
+  final files = <String, String>{};
+  @override
+  Future<Set<String>> uploadedNames() async => files.keys.toSet();
+  @override
+  Future<void> upload(String name, String base64Data) async => files[name] = base64Data;
+  @override
+  Future<String?> download(String name) async => files[name];
+}
+
 Future<void> fill(AppDatabase db) async {
   final products = DriftProductRepository(db, 'b1');
   final rice = await products.add(
@@ -206,6 +216,7 @@ void main() {
       await t.pumpWidget(ProviderScope(
         overrides: [
           cloudBackupRepositoryProvider.overrideWithValue(cloud),
+          photoCloudRepositoryProvider.overrideWithValue(FakePhotoCloud()),
           localSnapshotProvider.overrideWithValue(DbSnapshot(db)),
         ],
         child: const MaterialApp(home: BackupScreen()),
