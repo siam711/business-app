@@ -113,24 +113,24 @@ class MorePage extends ConsumerWidget {
           const SizedBox(height: 16),
           for (final g in <(String, List<(IconData, String, Widget)>)>[
             ('ব্যবসা', [
-              (Icons.inventory_2_outlined, 'পণ্য ও স্টক', const ProductsScreen()),
-              (Icons.sell_outlined, 'বিক্রির তালিকা', const SalesListScreen()),
-              (Icons.shopping_cart_outlined, 'কেনার তালিকা', const PurchasesListScreen()),
-              (Icons.notifications_active_outlined, 'তাগাদা পাঠাই', const RemindersScreen()),
-              (Icons.calculate_outlined, 'হিসাবের ক্যালকুলেটর', const CalculatorScreen()),
+              (Icons.inventory_2_rounded, 'পণ্য ও স্টক', const ProductsScreen()),
+              (Icons.sell_rounded, 'বিক্রির তালিকা', const SalesListScreen()),
+              (Icons.shopping_cart_rounded, 'কেনার তালিকা', const PurchasesListScreen()),
+              (Icons.notifications_active_rounded, 'তাগাদা পাঠাই', const RemindersScreen()),
+              (Icons.calculate_rounded, 'হিসাবের ক্যালকুলেটর', const CalculatorScreen()),
             ]),
             ('বিশ্লেষণ', [
-              (Icons.star_outline, 'জনপ্রিয় পণ্য', const ProductRankingScreen(popular: true)),
-              (Icons.trending_down, 'কম বিক্রি পণ্য', const ProductRankingScreen(popular: false)),
-              (Icons.flag_outlined, 'ব্যবসার পরিকল্পনা', const PlanScreen()),
+              (Icons.star_rounded, 'জনপ্রিয় পণ্য', const ProductRankingScreen(popular: true)),
+              (Icons.trending_down_rounded, 'কম বিক্রি পণ্য', const ProductRankingScreen(popular: false)),
+              (Icons.flag_rounded, 'ব্যবসার পরিকল্পনা', const PlanScreen()),
             ]),
             ('নিরাপত্তা ও ব্যাকআপ', [
-              (Icons.cloud_upload_outlined, 'ডেটা ব্যাকআপ ও পুনরুদ্ধার', const BackupScreen()),
-              (Icons.pin_outlined, 'নিরাপত্তা পিন', const PinSettingsScreen()),
+              (Icons.cloud_done_rounded, 'ডেটা ব্যাকআপ ও পুনরুদ্ধার', const BackupScreen()),
+              (Icons.lock_rounded, 'নিরাপত্তা পিন', const PinSettingsScreen()),
             ]),
             ('অ্যাকাউন্ট', [
-              (Icons.workspace_premium_outlined, 'সাবস্ক্রিপশন', const SubscriptionScreen()),
-              (Icons.privacy_tip_outlined, 'প্রাইভেসি পলিসি', const PrivacyScreen()),
+              (Icons.workspace_premium_rounded, 'সাবস্ক্রিপশন', const SubscriptionScreen()),
+              (Icons.verified_user_rounded, 'প্রাইভেসি পলিসি', const PrivacyScreen()),
             ]),
           ]) ...[
             Padding(
@@ -150,12 +150,17 @@ class MorePage extends ConsumerWidget {
                   if (i > 0) const Divider(height: 1, indent: 56),
                   ListTile(
                     leading: Container(
-                      width: 34,
-                      height: 34,
+                      width: 36,
+                      height: 36,
                       decoration: BoxDecoration(
-                          color: AppColors.primarySoft,
-                          borderRadius: BorderRadius.circular(10)),
-                      child: Icon(g.$2[i].$1, size: 20, color: AppColors.primary),
+                        borderRadius: BorderRadius.circular(11),
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xFFF0508F), AppColors.primary],
+                        ),
+                      ),
+                      child: Icon(g.$2[i].$1, size: 20, color: Colors.white),
                     ),
                     title: Text(g.$2[i].$2),
                     trailing: goldLocks.containsKey(g.$2[i].$2) && locked

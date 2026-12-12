@@ -379,11 +379,26 @@ class _Shortcuts extends StatelessWidget {
             children: [
               const SizedBox(height: 4),
               Container(
-                width: 46,
-                height: 46,
+                width: 48,
+                height: 48,
                 decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.12), shape: BoxShape.circle),
-                child: Icon(icon, size: 24, color: color),
+                  borderRadius: BorderRadius.circular(16),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Color.lerp(color, Colors.white, 0.28)!,
+                      color,
+                    ],
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                        color: color.withValues(alpha: 0.30),
+                        blurRadius: 8,
+                        offset: const Offset(0, 3)),
+                  ],
+                ),
+                child: Icon(icon, size: 25, color: Colors.white),
               ),
               const SizedBox(height: 5),
               Text(label,
@@ -401,14 +416,14 @@ class _Shortcuts extends StatelessWidget {
       crossAxisSpacing: 4,
       childAspectRatio: 0.92,
       children: [
-        item('বিক্রি করুন', Icons.sell_outlined, const Color(0xFF27934A), onSell),
-        item('পণ্য কিনুন', Icons.shopping_cart_outlined, const Color(0xFFF08A24), onBuy),
-        item('টাকা জমা', Icons.savings_outlined, AppColors.primary, onDeposit),
-        item('খরচ যোগ', Icons.receipt_long_outlined, const Color(0xFFD9534F), onExpense),
-        item('নগদ টাকা', Icons.account_balance_wallet_outlined, const Color(0xFF2F6FED), onCash),
-        item('স্টক', Icons.inventory_2_outlined, const Color(0xFF8E5BD6), onProducts),
-        item('নতুন কাস্টমার', Icons.person_add_alt_outlined, const Color(0xFF0F9D9A), onAddCustomer),
-        item('পণ্য যোগ', Icons.add_box_outlined, const Color(0xFFD99A00), onAddProduct),
+        item('বিক্রি করুন', Icons.sell_rounded, const Color(0xFF27934A), onSell),
+        item('পণ্য কিনুন', Icons.shopping_cart_rounded, const Color(0xFFF08A24), onBuy),
+        item('টাকা জমা', Icons.savings_rounded, AppColors.primary, onDeposit),
+        item('খরচ যোগ', Icons.receipt_long_rounded, const Color(0xFFD9534F), onExpense),
+        item('নগদ টাকা', Icons.account_balance_wallet_rounded, const Color(0xFF2F6FED), onCash),
+        item('স্টক', Icons.inventory_2_rounded, const Color(0xFF8E5BD6), onProducts),
+        item('নতুন কাস্টমার', Icons.person_add_alt_1_rounded, const Color(0xFF0F9D9A), onAddCustomer),
+        item('পণ্য যোগ', Icons.add_box_rounded, const Color(0xFFD99A00), onAddProduct),
       ],
     );
   }
