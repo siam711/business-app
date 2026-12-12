@@ -44,6 +44,18 @@ class AutoBackupPrefs {
   static bool get offlineSeen => _read()['offline'] == true;
   static set offlineSeen(bool v) => _write({..._read(), 'offline': v});
 
+  /// অ্যাপে অটো ব্যাকআপ প্রথম দেখা গেছে কবে (কখনো ব্যাকআপ না হলে এখান থেকে গোনা হয়)।
+  static DateTime? get firstSeen => _time('first');
+  static set firstSeen(DateTime? v) => _write({..._read(), 'first': v?.toIso8601String()});
+
+  /// কত দিন ধরে ব্যাকআপ হয়নি; ৭ দিনের কম হলে (বা তথ্য না থাকলে) null।
+  static int? staleDays(DateTime now) {
+    final from = lastOk ?? firstSeen;
+    if (from == null) return null;
+    final d = now.difference(from).inDays;
+    return d >= 7 ? d : null;
+  }
+
   static DateTime? get lastProbe => _time('probe');
   static set lastProbe(DateTime? v) => _write({..._read(), 'probe': v?.toIso8601String()});
 
@@ -71,8 +83,9 @@ class AutoBackupService {
   static const probeEvery = Duration(minutes: 2);
 
   Future<AutoBackupOutcome> runIfDue() async {
-    if (!AutoBackupPrefs.enabled) return AutoBackupOutcome.off;
     final now = _now();
+    if (AutoBackupPrefs.firstSeen == null) AutoBackupPrefs.firstSeen = now;
+    if (!AutoBackupPrefs.enabled) return AutoBackupOutcome.off;
     final ok = AutoBackupPrefs.lastOk;
     final tried = AutoBackupPrefs.lastTry;
     final probed = AutoBackupPrefs.lastProbe;

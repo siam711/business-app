@@ -5,7 +5,11 @@ class BackupInfo {
     required this.sizeBytes,
     required this.rowCount,
     required this.schemaVersion,
+    this.id,
   });
+
+  /// ক্লাউডে এই সংস্করণের পরিচয় (আগের সংস্করণ বাছতে)।
+  final String? id;
   final DateTime createdAt;
   final int sizeBytes;
   final int rowCount;
@@ -30,9 +34,24 @@ class BackupPayload {
 }
 
 abstract class CloudBackupRepository {
+  /// সর্বশেষ ব্যাকআপ (না থাকলে null)।
   Future<BackupInfo?> fetchInfo();
+
+  /// ক্লাউডে থাকা সব সংস্করণ (সর্বোচ্চ ৩টি), নতুনটা আগে।
+  Future<List<BackupInfo>> list();
+
+  /// নতুন সংস্করণ যোগ করে; ৩টির বেশি হলে সবচেয়ে পুরোনোটি সার্ভার নিজে মুছে ফেলে।
   Future<void> upload(BackupPayload payload);
-  Future<String?> download();
+
+  /// [id] না দিলে সর্বশেষটি।
+  Future<String?> download({String? id});
+}
+
+/// কাস্টমারের ছবির ক্লাউড কপি।
+abstract class PhotoCloudRepository {
+  Future<Set<String>> uploadedNames();
+  Future<void> upload(String name, String base64Data);
+  Future<String?> download(String name);
 }
 
 abstract class LocalDataSnapshot {

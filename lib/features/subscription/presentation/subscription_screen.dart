@@ -181,8 +181,7 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
             row('কম বিক্রি পণ্য', '✗', '✓'),
             row('ব্যবসার পরিকল্পনা', '✗', '✓'),
             row('লেনদেন মেসেজ', '✗', '২৫-৩৫০টি'),
-            row('ক্লাউড ব্যাকআপ', '✗', '✓'),
-            row('আগের ব্যাকআপ ফিরিয়ে আনা', '✓', '✓'),
+            row('ক্লাউড ব্যাকআপ ও ছবি', '✓', '✓'),
           ]),
         ),
       ),
@@ -364,8 +363,6 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
               _benefit(Icons.sms_outlined,
                   '${toBanglaDigits('${messageQuota(selMonths)}')}টি লেনদেন মেসেজ',
                   'টাকার লেনদেনের মেসেজ সরাসরি গ্রাহকের ফোনে (অটো SMS সেবা চালু হলে)'),
-            _benefit(Icons.cloud_upload_outlined, 'ক্লাউড ব্যাকআপ',
-                'প্রতি ৪ ঘণ্টায় অটো ব্যাকআপ, ফোন হারালেও হিসাব থাকবে'),
             const SizedBox(height: 6),
             Align(
               alignment: Alignment.centerLeft,

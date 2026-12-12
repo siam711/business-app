@@ -5,6 +5,7 @@ import 'package:business_app/core/database/app_database.dart';
 import 'package:business_app/core/errors/app_exception.dart';
 import 'package:business_app/features/backup/application/backup_providers.dart';
 import 'package:business_app/features/backup/application/backup_service.dart';
+import 'package:business_app/features/backup/application/data_export.dart';
 import 'package:business_app/features/backup/data/db_snapshot.dart';
 import 'package:business_app/features/backup/domain/backup.dart';
 import 'package:business_app/features/backup/presentation/backup_screen.dart';
@@ -40,7 +41,13 @@ class FakeCloud implements CloudBackupRepository {
   }
 
   @override
-  Future<String?> download() async => stored?.data;
+  Future<List<BackupInfo>> list() async {
+    final i = await fetchInfo();
+    return i == null ? [] : [i];
+  }
+
+  @override
+  Future<String?> download({String? id}) async => stored?.data;
 }
 
 Future<void> fill(AppDatabase db) async {
@@ -163,6 +170,34 @@ void main() {
     });
   });
 
+  group('হিসাবের কপি (CSV)', () {
+    test('সব ফাইল বানায়, BOM-ছাড়া লেখা ঠিক, টাকা দশমিকে', () async {
+      await fill(a);
+      final m = await buildExportCsvs(a, 'b1');
+      expect(m.keys, containsAll(['কাস্টমার.csv', 'সাপ্লায়ার.csv', 'বাকির-খাতা.csv',
+          'বিক্রি.csv', 'কেনা.csv', 'নগদ-খাতা.csv', 'পণ্য.csv']));
+      final cust = m['কাস্টমার.csv']!.split('\n');
+      expect(cust.length, 2);
+      expect(cust[1], contains('রহিম'));
+      expect(m['পণ্য.csv'], contains('চাল'));
+      expect(m['পণ্য.csv'], contains('120.00'));
+      expect(m['নগদ-খাতা.csv'], contains('30.00'));
+    });
+
+    test('অন্য ব্যবসার হিসাব আসে না', () async {
+      await fill(a);
+      final m = await buildExportCsvs(a, 'other');
+      expect(m['কাস্টমার.csv']!.split('\n').length, 1);
+    });
+
+    test('কমা ও উদ্ধৃতি চিহ্ন ঠিকভাবে এসকেপ হয়', () async {
+      await DriftPartyRepository(a, 'b1')
+          .add(kind: PartyKind.supplier, name: 'করিম, "বড়" দোকান', openingBalancePaisa: 0);
+      final m = await buildExportCsvs(a, 'b1');
+      expect(m['সাপ্লায়ার.csv'], contains('"করিম, ""বড়"" দোকান"'));
+    });
+  });
+
   group('স্ক্রিন', () {
     Future<void> pump(WidgetTester t, FakeCloud cloud, AppDatabase db) async {
       t.view.physicalSize = const Size(1080, 2400);
@@ -182,7 +217,7 @@ void main() {
     testWidgets('ব্যাকআপ না থাকলে বার্তা, ফিরিয়ে আনা বন্ধ', (t) async {
       await pump(t, FakeCloud(), a);
       expect(find.text('এখনো কোনো ব্যাকআপ নেওয়া হয়নি।'), findsOneWidget);
-      final restore = t.widget<OutlinedButton>(find.byType(OutlinedButton));
+      final restore = t.widget<OutlinedButton>(find.byKey(const Key('restoreBtn')));
       expect(restore.onPressed, isNull);
     });
 
@@ -218,6 +253,9 @@ void main() {
       await t.runAsync(() => BackupService(DbSnapshot(a), cloud).backupNow());
       await pump(t, cloud, b);
       await t.tap(find.text('ব্যাকআপ থেকে ফিরিয়ে আনুন'));
+      await t.pumpAndSettle();
+      expect(find.text('কোন ব্যাকআপ ফিরিয়ে আনবেন?'), findsOneWidget);
+      await t.tap(find.byKey(const Key('version_0')));
       await t.pumpAndSettle();
       expect(find.textContaining('এখনকার সব হিসাব মুছে'), findsOneWidget);
       await t.tap(find.text('হ্যাঁ, ফিরিয়ে আনুন'));

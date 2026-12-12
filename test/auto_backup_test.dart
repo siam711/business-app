@@ -42,7 +42,10 @@ class _Cloud implements CloudBackupRepository {
   }
 
   @override
-  Future<String?> download() async => null;
+  Future<List<BackupInfo>> list() async => [];
+
+  @override
+  Future<String?> download({String? id}) async => null;
 }
 
 void main() {

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/money/money_format.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../announcements/application/announcement_providers.dart';
+import '../../backup/presentation/backup_reminder.dart';
 import '../../banners/application/banner_providers.dart';
 import '../../banners/presentation/banner_carousel.dart';
 import '../../announcements/presentation/notifications_screen.dart';
@@ -170,6 +171,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                       ListView(
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
                         children: [
+                          const BackupReminderCard(),
                           if (hasBanners)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 4),

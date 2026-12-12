@@ -126,13 +126,12 @@ set role authenticated;
 set test.uid = '00000000-0000-0000-0000-0000000000e3';  -- মেয়াদ শেষ
 do $$ begin
   assert public.can_backup() = false, 'expired can backup';
-  begin update public.cloud_backups set payload = 'new';
-    raise exception 'expired updated backup'; exception when insufficient_privilege then null; end;
+  -- ব্যাকআপ এখন সবার জন্য ফ্রি: মেয়াদ শেষ হলেও নতুন সংস্করণ নেওয়া যায়
+  insert into public.cloud_backups (payload, row_count, schema_version, size_bytes) values ('b2', 1, 5, 2);
   -- পুরোনো ব্যাকআপ পড়া যায় (ফোন হারালে ফিরে পাওয়ার জন্য)
-  assert (select payload from public.cloud_backups) = 'b', 'expired cannot read';
+  assert (select count(*) from public.cloud_backups) >= 1, 'expired cannot read';
 end $$;
 set test.uid = '00000000-0000-0000-0000-0000000000e1';  -- অ্যাডমিন নিজেও গ্রাহক নয়
 do $$ begin
-  begin insert into public.cloud_backups (payload, row_count, schema_version, size_bytes) values ('c', 1, 5, 1);
-    raise exception 'unpaid inserted backup'; exception when insufficient_privilege then null; end;
+  insert into public.cloud_backups (payload, row_count, schema_version, size_bytes) values ('c', 1, 5, 1);
 end $$;

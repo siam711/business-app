@@ -105,7 +105,7 @@ void main() {
       expect(find.text('৳১৭০.০০'), findsWidgets);
       expect(find.text('রেগুলার'), findsOneWidget);
       expect(find.text('বেস্ট ডিল'), findsOneWidget);
-      expect(find.textContaining('ক্লাউড ব্যাকআপ'), findsWidgets);
+      expect(find.textContaining('জনপ্রিয় পণ্য'), findsWidgets);
       expect(find.byKey(const Key('nextBtn')), findsOneWidget);
     });
 

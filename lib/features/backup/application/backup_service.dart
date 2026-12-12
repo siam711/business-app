@@ -1,11 +1,13 @@
 import '../../../core/errors/app_exception.dart';
 import '../domain/backup.dart';
+import 'photo_backup.dart';
 
 /// ব্যাকআপ নেওয়া ও ফিরিয়ে আনার নিয়ম।
 class BackupService {
-  BackupService(this._local, this._cloud);
+  BackupService(this._local, this._cloud, {PhotoBackup? photos}) : _photos = photos;
   final LocalDataSnapshot _local;
   final CloudBackupRepository _cloud;
+  final PhotoBackup? _photos;
 
   static const maxBytes = 15 * 1024 * 1024;
 
@@ -21,15 +23,22 @@ class BackupService {
       throw const AppException('ডেটা অনেক বড় হয়ে গেছে, ব্যাকআপ নেওয়া যাচ্ছে না। সাপোর্টে জানান।');
     }
     await _cloud.upload(p);
+    try {
+      await _photos?.upload(); // ছবির সমস্যায় ব্যাকআপ ব্যর্থ ধরা হয় না
+    } catch (_) {}
     return p.rowCount;
   }
 
   /// সফল হলে ফেরানো সারির সংখ্যা দেয়।
-  Future<int> restoreLatest() async {
-    final data = await _cloud.download();
+  Future<int> restoreLatest({String? id}) async {
+    final data = await _cloud.download(id: id);
     if (data == null) {
       throw const AppException('ক্লাউডে কোনো ব্যাকআপ পাওয়া যায়নি।');
     }
-    return _local.restore(data);
+    final n = await _local.restore(data);
+    try {
+      await _photos?.restore();
+    } catch (_) {}
+    return n;
   }
 }

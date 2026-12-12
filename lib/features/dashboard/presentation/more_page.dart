@@ -9,6 +9,8 @@ import '../../admin/presentation/admin_screen.dart';
 import '../../backup/presentation/backup_screen.dart';
 import '../../privacy/privacy_screen.dart';
 import '../../push/push_service.dart';
+import '../../backup/application/auto_backup.dart';
+import '../../backup/application/backup_providers.dart';
 import '../../security/pin_settings_screen.dart';
 import '../../subscription/application/gold_gate.dart';
 import '../../subscription/presentation/subscription_screen.dart';
@@ -24,25 +26,58 @@ class MorePage extends ConsumerWidget {
   const MorePage({super.key, required this.business});
   final Business business;
 
+  /// শেষ ব্যাকআপের পর নতুন হিসাব জমেছে কি না (ভুল হলে false ধরে)।
+  Future<bool> _hasUnbacked(WidgetRef ref) async {
+    try {
+      final rows = await ref.read(localSnapshotProvider).countRows();
+      if (rows == 0) return false;
+      return AutoBackupPrefs.lastOk == null || AutoBackupPrefs.rowsAtOk != rows;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> _logout(BuildContext context, WidgetRef ref) async {
-    final ok = await showDialog<bool>(
+    final unbacked = await _hasUnbacked(ref);
+    if (!context.mounted) return;
+    final choice = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('লগআউট'),
-        content: const Text('আপনি কি লগআউট করতে চান?'),
+        content: Text(unbacked
+            ? 'শেষ ব্যাকআপের পর নতুন হিসাব ক্লাউডে জমা হয়নি। আগে ব্যাকআপ নিয়ে নেওয়া ভালো।\n'
+                'লগআউট করলে ফোনের হিসাব মুছে যায় না, কিন্তু অ্যাপ আনইনস্টল করলে যায়।'
+            : 'আপনি কি লগআউট করতে চান?'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
+            onPressed: () => Navigator.pop(ctx, 'no'),
             child: const Text('না'),
           ),
+          if (unbacked)
+            TextButton(
+              key: const Key('backupThenLogout'),
+              onPressed: () => Navigator.pop(ctx, 'backup'),
+              child: const Text('ব্যাকআপ নিয়ে লগআউট'),
+            ),
           FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('হ্যাঁ'),
+            onPressed: () => Navigator.pop(ctx, 'yes'),
+            child: Text(unbacked ? 'ব্যাকআপ ছাড়াই' : 'হ্যাঁ'),
           ),
         ],
       ),
     );
-    if (ok == true) {
+    if (choice == 'backup') {
+      try {
+        await ref.read(backupServiceProvider).backupNow();
+      } catch (_) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              content: Text('ব্যাকআপ নেওয়া যায়নি (ইন্টারনেট দেখুন)। লগআউট করা হয়নি।')));
+        }
+        return;
+      }
+    }
+    if (choice == 'yes' || choice == 'backup') {
       await ref.read(pushServiceProvider).unregister();
       await ref.read(authRepositoryProvider).signOut();
     }
