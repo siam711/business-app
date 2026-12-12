@@ -6,3 +6,4 @@ env.json
 *.jks
 key.properties
 .flutter-plugins*
+assets/fonts/

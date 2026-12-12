@@ -41,6 +41,14 @@ jobs:
           sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <application#' android/app/src/main/AndroidManifest.xml
           python3 tools/patch_firebase.py
       - run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+      - name: বাংলা ফন্ট নামানো (Hind Siliguri, ওপেন লাইসেন্স)
+        run: |
+          mkdir -p assets/fonts
+          for w in Regular Medium SemiBold Bold; do
+            curl -fsSL --retry 3 -o assets/fonts/HindSiliguri-$w.ttf \
+              "https://raw.githubusercontent.com/google/fonts/main/ofl/hindsiliguri/HindSiliguri-$w.ttf"
+          done
+          ls -la assets/fonts
       - run: flutter pub get
       - run: dart run build_runner build --delete-conflicting-outputs
       - run: flutter analyze --no-fatal-infos

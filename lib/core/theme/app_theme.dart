@@ -11,10 +11,25 @@ ThemeData buildAppTheme() {
   );
   return ThemeData(
     colorScheme: scheme,
+    fontFamily: 'HindSiliguri',
+    listTileTheme: const ListTileThemeData(
+      titleTextStyle: TextStyle(
+          fontFamily: 'HindSiliguri',
+          fontSize: 16,
+          fontWeight: FontWeight.w500,
+          color: AppColors.text),
+      subtitleTextStyle: TextStyle(
+          fontFamily: 'HindSiliguri', fontSize: 13, color: AppColors.secondaryText),
+    ),
     scaffoldBackgroundColor: AppColors.background,
     appBarTheme: const AppBarTheme(
       backgroundColor: AppColors.primary,
       foregroundColor: Colors.white,
+      titleTextStyle: TextStyle(
+          fontFamily: 'HindSiliguri',
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+          color: Colors.white),
     ),
     navigationBarTheme: const NavigationBarThemeData(
       backgroundColor: Colors.white,
