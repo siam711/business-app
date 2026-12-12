@@ -6,7 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
 /// ক্যামেরা বা গ্যালারি থেকে ছবি নিয়ে অ্যাপের নিজস্ব জায়গায় কপি করে; পথ ফেরত দেয়।
-/// বাতিল করলে null। ছবি শুধু এই ফোনে থাকে, ক্লাউড ব্যাকআপে যায় না।
+/// বাতিল করলে null। ছবি এই ফোনে থাকে; কাস্টমারের ছবি ব্যাকআপে যায়।
 typedef EntryPhotoPicker = Future<String?> Function(bool camera);
 
 final entryPhotoPickerProvider = Provider<EntryPhotoPicker>((ref) => (camera) async {

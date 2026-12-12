@@ -5,6 +5,8 @@ import '../../../core/money/money_format.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../announcements/application/announcement_providers.dart';
 import '../../backup/presentation/backup_reminder.dart';
+import '../../business/application/shop_photo.dart';
+import '../../parties/presentation/party_avatar.dart';
 import '../../banners/application/banner_providers.dart';
 import '../../banners/presentation/banner_carousel.dart';
 import '../../announcements/presentation/notifications_screen.dart';
@@ -305,18 +307,19 @@ class _HeaderIcon extends StatelessWidget {
       );
 }
 
-class _BusinessPill extends StatelessWidget {
+class _BusinessPill extends ConsumerWidget {
   const _BusinessPill({required this.business});
   final Business business;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final photo = ref.watch(shopPhotoProvider(business.id));
     final name = business.name.trim();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          padding: const EdgeInsets.fromLTRB(14, 5, 8, 5),
+          padding: EdgeInsets.fromLTRB(photo == null ? 14 : 5, 5, 8, 5),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(20),
@@ -324,8 +327,16 @@ class _BusinessPill extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (photo != null) ...[
+                PartyAvatar(
+                    key: const Key('shopPhotoPill'),
+                    name: name,
+                    photoPath: photo,
+                    radius: 15),
+                const SizedBox(width: 8),
+              ],
               ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 190),
+                constraints: const BoxConstraints(maxWidth: 170),
                 child: Text(name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

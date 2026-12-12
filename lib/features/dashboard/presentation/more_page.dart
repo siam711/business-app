@@ -10,6 +10,9 @@ import '../../backup/presentation/backup_screen.dart';
 import '../../privacy/privacy_screen.dart';
 import '../../push/push_service.dart';
 import '../../backup/application/auto_backup.dart';
+import '../../business/application/shop_photo.dart';
+import '../../parties/application/entry_photo.dart';
+import '../../parties/presentation/party_avatar.dart';
 import '../../backup/application/backup_providers.dart';
 import '../../security/pin_settings_screen.dart';
 import '../../subscription/application/gold_gate.dart';
@@ -25,6 +28,53 @@ import '../../reports/presentation/product_ranking_screen.dart';
 class MorePage extends ConsumerWidget {
   const MorePage({super.key, required this.business});
   final Business business;
+
+  Future<void> _pickShopPhoto(BuildContext context, WidgetRef ref) async {
+    final has = ref.read(shopPhotoProvider(business.id)) != null;
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Padding(
+            padding: EdgeInsets.only(bottom: 4),
+            child: Text('দোকানের প্রোফাইল ছবি',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          ),
+          ListTile(
+              key: const Key('shopPhotoCamera'),
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('ক্যামেরা'),
+              onTap: () => Navigator.pop(ctx, 'camera')),
+          ListTile(
+              key: const Key('shopPhotoGallery'),
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('গ্যালারি'),
+              onTap: () => Navigator.pop(ctx, 'gallery')),
+          if (has)
+            ListTile(
+                key: const Key('shopPhotoRemove'),
+                leading: const Icon(Icons.delete_outline),
+                title: const Text('ছবি সরান'),
+                onTap: () => Navigator.pop(ctx, 'remove')),
+        ]),
+      ),
+    );
+    if (choice == null) return;
+    if (choice == 'remove') {
+      saveShopPhoto(ref, business.id, null);
+      return;
+    }
+    try {
+      final path = await ref.read(entryPhotoPickerProvider)(choice == 'camera');
+      if (path != null) saveShopPhoto(ref, business.id, path);
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('ছবি নেওয়া যায়নি। আবার চেষ্টা করুন।')));
+      }
+    }
+  }
 
   /// শেষ ব্যাকআপের পর নতুন হিসাব জমেছে কি না (ভুল হলে false ধরে)।
   Future<bool> _hasUnbacked(WidgetRef ref) async {
@@ -100,7 +150,27 @@ class MorePage extends ConsumerWidget {
             color: AppColors.card,
             margin: EdgeInsets.zero,
             child: ListTile(
-              leading: const Icon(Icons.storefront, color: AppColors.primary),
+              leading: GestureDetector(
+                key: const Key('shopPhotoBtn'),
+                onTap: () => _pickShopPhoto(context, ref),
+                child: Stack(clipBehavior: Clip.none, children: [
+                  PartyAvatar(
+                      name: business.name,
+                      photoPath: ref.watch(shopPhotoProvider(business.id)),
+                      radius: 24),
+                  Positioned(
+                    right: -4,
+                    bottom: -4,
+                    child: Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: const BoxDecoration(
+                          color: AppColors.primary, shape: BoxShape.circle),
+                      child: const Icon(Icons.camera_alt_rounded,
+                          size: 12, color: Colors.white),
+                    ),
+                  ),
+                ]),
+              ),
               title: Text(business.name,
                   style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text(
