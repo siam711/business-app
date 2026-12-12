@@ -12,6 +12,15 @@ abstract interface class AuthRepository {
     required String email,
     required String password,
   });
+  /// নতুন অ্যাকাউন্টের ইমেইলে পাঠানো কোড যাচাই করে। সফল হলে লগইন হয়ে যায়।
+  Future<void> verifySignUpCode({required String email, required String code});
+
+  /// যাচাইয়ের কোড আবার পাঠায়।
+  Future<void> resendSignUpCode(String email);
+
+  /// বর্তমান অ্যাকাউন্টের পাসওয়ার্ড ঠিক কি না যাচাই করে (ভুল হলে ত্রুটি ছোড়ে)।
+  Future<void> verifyPassword(String password);
+
   Future<void> signIn({required String email, required String password});
   Future<void> signOut();
 

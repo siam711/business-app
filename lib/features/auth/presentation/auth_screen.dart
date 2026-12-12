@@ -7,6 +7,7 @@ import '../../../core/widgets/app_input.dart';
 import '../application/auth_providers.dart';
 import '../domain/auth_repository.dart';
 import 'forgot_password_screen.dart';
+import 'verify_email_screen.dart';
 import 'validators.dart';
 
 class AuthScreen extends ConsumerStatefulWidget {
@@ -54,11 +55,20 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           password: _password.text,
         );
         if (!signedIn && mounted) {
-          setState(() => _info =
-              'অ্যাকাউন্ট খোলা হয়েছে। ইমেইলে পাঠানো লিংকে নিশ্চিত করে লগইন করুন।');
+          await Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => VerifyEmailScreen(email: _email.text.trim())));
         }
       } else {
         await repo.signIn(email: _email.text.trim(), password: _password.text);
+      }
+    } on EmailNotConfirmedException {
+      // আগে অ্যাকাউন্ট খুলেছিলেন কিন্তু কোড বসাননি: নতুন কোড পাঠিয়ে যাচাইয়ের পাতায় নিই।
+      try {
+        await repo.resendSignUpCode(_email.text.trim());
+      } on AppException catch (_) {}
+      if (mounted) {
+        await Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => VerifyEmailScreen(email: _email.text.trim(), codeResent: true)));
       }
     } on AppException catch (e) {
       if (mounted) setState(() => _error = e.message);

@@ -43,7 +43,7 @@ class AutoBackupPrefs {
 
 enum AutoBackupOutcome { done, off, notDue, empty, staleDevice, failed }
 
-/// দিনে একবার চুপচাপ ক্লাউডে ব্যাকআপ নেয়। ভুল হলে ব্যবহারকারীকে বিরক্ত করে না।
+/// ৪ ঘন্টা পর পর চুপচাপ ক্লাউডে ব্যাকআপ নেয়। ভুল হলে ব্যবহারকারীকে বিরক্ত করে না।
 class AutoBackupService {
   AutoBackupService(this._backup, this._cloud, this._local, {DateTime Function()? now})
       : _now = now ?? DateTime.now;
@@ -52,7 +52,7 @@ class AutoBackupService {
   final LocalDataSnapshot _local;
   final DateTime Function() _now;
 
-  static const every = Duration(hours: 24);
+  static const every = Duration(hours: 4);
   static const retryAfter = Duration(hours: 1);
 
   Future<AutoBackupOutcome> runIfDue() async {
@@ -102,18 +102,24 @@ class AutoBackupRunner extends ConsumerStatefulWidget {
 class _AutoBackupRunnerState extends ConsumerState<AutoBackupRunner>
     with WidgetsBindingObserver {
   Timer? _timer;
+  Timer? _periodic;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     final d = ref.read(autoBackupDelayProvider);
-    if (d > Duration.zero) _timer = Timer(d, _run);
+    if (d > Duration.zero) {
+      _timer = Timer(d, _run);
+      // অ্যাপ খোলা থাকলেও প্রতি আধা ঘণ্টায় দেখে, ৪ ঘণ্টা পার হলে ব্যাকআপ নেয়।
+      _periodic = Timer.periodic(const Duration(minutes: 30), (_) => _run());
+    }
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _periodic?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }

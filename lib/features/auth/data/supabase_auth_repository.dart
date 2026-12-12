@@ -55,6 +55,38 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> verifySignUpCode({required String email, required String code}) async {
+    try {
+      await _auth.verifyOTP(
+          email: email.trim().toLowerCase(), token: code, type: OtpType.signup);
+    } catch (e) {
+      throw translateAuthError(e);
+    }
+  }
+
+  @override
+  Future<void> resendSignUpCode(String email) async {
+    try {
+      await _auth.resend(type: OtpType.signup, email: email.trim().toLowerCase());
+    } catch (e) {
+      throw translateAuthError(e);
+    }
+  }
+
+  @override
+  Future<void> verifyPassword(String password) async {
+    final email = _auth.currentUser?.email;
+    if (email == null) {
+      throw const AppException('অ্যাকাউন্টের তথ্য পাওয়া যায়নি। আবার লগইন করুন।');
+    }
+    try {
+      await _auth.signInWithPassword(email: email, password: password);
+    } catch (e) {
+      throw translateAuthError(e);
+    }
+  }
+
+  @override
   Future<void> signIn({required String email, required String password}) async {
     try {
       await _auth.signInWithPassword(email: email, password: password);
@@ -144,8 +176,11 @@ AppException translateAuthError(Object e, {bool afterCodeUsed = false}) {
     if (m.contains('password')) {
       return const AppException('পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।');
     }
+    if (code == 'email_not_confirmed' || m.contains('not confirmed')) {
+      return const EmailNotConfirmedException();
+    }
     if (m.contains('confirm')) {
-      return const AppException('আগে ইমেইলে পাঠানো লিংকে নিশ্চিত করুন।');
+      return const AppException('আগে ইমেইলে পাঠানো কোড বসিয়ে যাচাই করুন।');
     }
   }
   if (afterCodeUsed) {

@@ -207,7 +207,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
           const SizedBox(height: 12),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('অটো ব্যাকআপ (প্রতিদিন একবার)'),
+            title: const Text('অটো ব্যাকআপ (প্রতি ৪ ঘণ্টায়)'),
             subtitle: Text(
               AutoBackupPrefs.lastOk == null
                   ? 'অ্যাপ খুললে ইন্টারনেট থাকলে নিজে থেকে ব্যাকআপ নেবে।'
@@ -225,7 +225,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
             '• ব্যাকআপ নিলে আপনার সব হিসাব আপনার অ্যাকাউন্টে নিরাপদে জমা থাকে; অন্য কেউ দেখতে পায় না।\n'
             '• ফোন হারালে বা বদলালে নতুন ফোনে একই ইমেইল-পাসওয়ার্ডে লগইন করে "ফিরিয়ে আনুন" চাপুন।\n'
             '• নতুন ব্যাকআপ আগেরটা বদলে দেয়।\n'
-            '• অটো ব্যাকআপ চালু থাকলে দিনে একবার, ইন্টারনেট থাকলে, নিজে থেকে নেয়। নতুন ফোনে কম হিসাব নিয়ে ভালো ব্যাকআপ ঢাকা পড়ে না।',
+            '• অটো ব্যাকআপ চালু থাকলে প্রতি ৪ ঘণ্টায় একবার, অ্যাপ খোলা ও ইন্টারনেট থাকলে, নিজে থেকে নেয়। নতুন ফোনে কম হিসাব নিয়ে ভালো ব্যাকআপ ঢাকা পড়ে না।',
             style: TextStyle(color: AppColors.secondaryText, height: 1.5),
           ),
         ],

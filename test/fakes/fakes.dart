@@ -26,13 +26,37 @@ class FakeAuthRepository implements AuthRepository {
     required String password,
   }) async {
     lastSignUp = {'name': fullName, 'phone': phone, 'email': email};
+    if (signUpNeedsCode) return false;
     _userId = 'u1';
     _ctrl.add(_userId);
     return true;
   }
 
+  bool signUpNeedsCode = false;
+  bool unconfirmedOnSignIn = false;
+  String correctPassword = 'correct1';
+  final resent = <String>[];
+  String? lastVerified;
+
+  @override
+  Future<void> verifySignUpCode({required String email, required String code}) async {
+    if (code != validCode) throw const AppException('কোডটি ভুল, মেয়াদ শেষ, বা আগেই ব্যবহার হয়েছে।');
+    lastVerified = email;
+    _userId = 'u1';
+    _ctrl.add(_userId);
+  }
+
+  @override
+  Future<void> resendSignUpCode(String email) async => resent.add(email);
+
+  @override
+  Future<void> verifyPassword(String password) async {
+    if (password != correctPassword) throw const AppException('ইমেইল বা পাসওয়ার্ড ভুল।');
+  }
+
   @override
   Future<void> signIn({required String email, required String password}) async {
+    if (unconfirmedOnSignIn) throw const EmailNotConfirmedException();
     if (failNextSignIn) throw const AppException('ইমেইল বা পাসওয়ার্ড ভুল।');
     _userId = 'u1';
     _ctrl.add(_userId);

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../security/pin_dialogs.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/money/money_format.dart';
 import '../../../core/share/document_preview_screen.dart';
@@ -230,6 +231,8 @@ class _PartyDetailScreenState extends ConsumerState<PartyDetailScreen> {
       ),
     );
     if (ok != true || !mounted) return;
+    // মুছতে ৪ সংখ্যার পিন লাগে (না থাকলে এখন সেট করতে বলে)
+    if (!await requirePin(context, ref) || !mounted) return;
     try {
       await ref.read(partyRepositoryProvider).archive(p.id);
       if (mounted) Navigator.of(context).pop();

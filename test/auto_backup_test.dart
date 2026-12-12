@@ -52,15 +52,15 @@ void main() {
   AutoBackupService svc(_Local l, _Cloud c, DateTime Function() now) =>
       AutoBackupService(BackupService(l, c), c, l, now: now);
 
-  test('প্রথমবার ব্যাকআপ নেয়, ২৪ ঘণ্টার মধ্যে আবার নেয় না', () async {
+  test('প্রথমবার ব্যাকআপ নেয়, ৪ ঘণ্টার মধ্যে আবার নেয় না', () async {
     var t = DateTime(2026, 12, 10, 9);
     final c = _Cloud();
     final s = svc(_Local(5), c, () => t);
     expect(await s.runIfDue(), AutoBackupOutcome.done);
     expect(c.uploads, 1);
-    t = t.add(const Duration(hours: 5));
+    t = t.add(const Duration(hours: 3));
     expect(await s.runIfDue(), AutoBackupOutcome.notDue);
-    t = t.add(const Duration(hours: 20));
+    t = t.add(const Duration(hours: 1, minutes: 5));
     expect(await s.runIfDue(), AutoBackupOutcome.done);
     expect(c.uploads, 2);
   });

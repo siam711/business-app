@@ -9,6 +9,7 @@ import '../../admin/presentation/admin_screen.dart';
 import '../../backup/presentation/backup_screen.dart';
 import '../../privacy/privacy_screen.dart';
 import '../../push/push_service.dart';
+import '../../security/pin_settings_screen.dart';
 import '../../subscription/application/gold_gate.dart';
 import '../../subscription/presentation/subscription_screen.dart';
 import '../../products/presentation/products_screen.dart';
@@ -99,6 +100,7 @@ class MorePage extends ConsumerWidget {
             (Icons.flag_outlined, 'ব্যবসার পরিকল্পনা', const PlanScreen()),
             (Icons.workspace_premium_outlined, 'সাবস্ক্রিপশন', const SubscriptionScreen()),
             (Icons.cloud_upload_outlined, 'ডেটা ব্যাকআপ ও পুনরুদ্ধার', const BackupScreen()),
+            (Icons.pin_outlined, 'নিরাপত্তা পিন', const PinSettingsScreen()),
             (Icons.privacy_tip_outlined, 'প্রাইভেসি পলিসি', const PrivacyScreen()),
           ]) ...[
             Card(

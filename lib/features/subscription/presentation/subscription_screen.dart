@@ -365,7 +365,7 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                   '${toBanglaDigits('${messageQuota(selMonths)}')}টি লেনদেন মেসেজ',
                   'টাকার লেনদেনের মেসেজ সরাসরি গ্রাহকের ফোনে (অটো SMS সেবা চালু হলে)'),
             _benefit(Icons.cloud_upload_outlined, 'ক্লাউড ব্যাকআপ',
-                'প্রতিদিন অটো ব্যাকআপ, ফোন হারালেও হিসাব থাকবে'),
+                'প্রতি ৪ ঘণ্টায় অটো ব্যাকআপ, ফোন হারালেও হিসাব থাকবে'),
             const SizedBox(height: 6),
             Align(
               alignment: Alignment.centerLeft,

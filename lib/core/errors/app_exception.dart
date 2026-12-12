@@ -5,3 +5,9 @@ class AppException implements Exception {
   @override
   String toString() => message;
 }
+
+/// সাইন-ইনে: ইমেইল এখনো যাচাই হয়নি (কোড বসানো বাকি)।
+class EmailNotConfirmedException extends AppException {
+  const EmailNotConfirmedException()
+      : super('আপনার ইমেইল এখনো যাচাই হয়নি। ইমেইলে পাঠানো কোড বসান।');
+}
