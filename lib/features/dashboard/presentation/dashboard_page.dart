@@ -20,7 +20,6 @@ import '../../cash/presentation/cash_txn_form_screen.dart';
 import '../../parties/application/party_providers.dart';
 import '../../parties/domain/party.dart';
 import '../../parties/presentation/parties_page.dart';
-import '../../parties/presentation/party_avatar.dart';
 import '../../parties/presentation/party_detail_screen.dart';
 import '../../parties/presentation/party_form_screen.dart';
 import '../../products/presentation/product_form_screen.dart';
