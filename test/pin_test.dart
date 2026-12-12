@@ -140,7 +140,7 @@ void main() {
       await t.enterText(find.byKey(const Key('pinField')), '0000');
       await t.tap(find.byKey(const Key('pinOk')));
       await t.pumpAndSettle();
-      expect(find.textContaining('পিন ভুল'), findsOneWidget);
+      expect(find.textContaining('পিন ভুল।'), findsOneWidget);
       expect(repo.count, 1);
       await t.enterText(find.byKey(const Key('pinField')), '৪৩২১');
       await t.tap(find.byKey(const Key('pinOk')));
