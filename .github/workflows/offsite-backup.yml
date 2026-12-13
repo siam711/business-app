@@ -1,0 +1,48 @@
+name: প্রতিদিনের সার্ভার কপি
+
+on:
+  schedule:
+    - cron: '0 20 * * *' # বাংলাদেশ সময় রাত ২টা
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      GH_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
+      BACKUP_REPO: ${{ vars.BACKUP_REPO }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: গোপন তথ্য বসানো আছে কিনা
+        run: |
+          for v in DB_URL BACKUP_PASSPHRASE GH_TOKEN BACKUP_REPO; do
+            if [ -z "${!v}" ]; then echo "::error::$v বসানো হয়নি (README দেখুন)"; exit 1; fi
+          done
+      - name: পোস্টগ্রেস ১৭ ক্লায়েন্ট
+        run: |
+          sudo apt-get install -y -qq postgresql-common gnupg
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17
+      - name: ডাম্প, এনক্রিপ্ট ও যাচাই
+        run: |
+          echo "::add-mask::$BACKUP_PASSPHRASE"
+          OUT="khatazo-$(date -u +%Y-%m-%d).dump.gpg" ./scripts/offsite_backup.sh
+          ls -la *.gpg
+      - name: প্রাইভেট জায়গায় তোলা (শেষ ১৪টা থাকবে)
+        run: |
+          f=$(ls khatazo-*.dump.gpg)
+          tag="b-$(date -u +%Y-%m-%d-%H%M)"
+          gh release create "$tag" "$f" --repo "$BACKUP_REPO" \
+            --title "$tag" --notes "এনক্রিপ্টেড ডেটাবেজ কপি" 
+          gh release list --repo "$BACKUP_REPO" --limit 200 --json tagName,createdAt \
+            --jq 'sort_by(.createdAt) | reverse | .[14:] | .[].tagName' |
+          while read -r old; do
+            [ -n "$old" ] && gh release delete "$old" --repo "$BACKUP_REPO" --cleanup-tag --yes
+          done
+          echo "মোট কপি এখন:"; gh release list --repo "$BACKUP_REPO" --limit 30
