@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/money/money_format.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../announcements/application/announcement_providers.dart';
+import '../../amol/todays_amol_card.dart';
 import '../../backup/presentation/backup_reminder.dart';
 import '../../business/application/shop_photo.dart';
 import '../../parties/presentation/party_avatar.dart';
@@ -192,7 +193,8 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                             onAddProduct: () =>
                                 _push(const ProductFormScreen()),
                           ),
-                          const SizedBox(height: 8),
+                          const TodaysAmolCard(),
+                          const SizedBox(height: 4),
                           _Totals(
                             onReceivable: () => _push(const PartiesPage(
                                 initialKind: PartyKind.customer)),

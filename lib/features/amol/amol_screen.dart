@@ -70,6 +70,13 @@ class _AmolCard extends StatelessWidget {
               ),
             ),
           ],
+          if (a.bangla != null) ...[
+            const SizedBox(height: 8),
+            Text('উচ্চারণ: ${a.bangla}',
+                key: const Key('bangla'),
+                style: const TextStyle(
+                    fontSize: 14.5, height: 1.6, color: AppColors.primary)),
+          ],
           const SizedBox(height: 8),
           Text(a.meaning, style: const TextStyle(fontSize: 14, height: 1.5)),
           if (a.when != null) ...[
@@ -86,7 +93,8 @@ class _AmolCard extends StatelessWidget {
             if (a.arabic != null)
               TextButton.icon(
                 onPressed: () async {
-                  await Clipboard.setData(ClipboardData(text: a.arabic!));
+                  await Clipboard.setData(ClipboardData(
+                      text: '${a.arabic!}\n${a.bangla ?? ''}'.trim()));
                   if (context.mounted) {
                     ScaffoldMessenger.of(context)
                         .showSnackBar(const SnackBar(content: Text('কপি হয়েছে')));
