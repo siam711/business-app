@@ -1,0 +1,23 @@
+import 'package:business_app/features/amol/amol_data.dart';
+import 'package:business_app/features/amol/amol_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  test('প্রতিটি আমলে সূত্র ও অর্থ আছে', () {
+    for (final s in amolSections) {
+      for (final a in s.$2) {
+        expect(a.source.trim(), isNotEmpty, reason: a.title);
+        expect(a.meaning.trim(), isNotEmpty, reason: a.title);
+      }
+    }
+  });
+
+  testWidgets('পাতা খোলে, দোয়া ও সূত্র দেখায়', (t) async {
+    await t.pumpWidget(const MaterialApp(home: AmolScreen()));
+    expect(find.text('ব্যবসায় বরকতের আমল'), findsOneWidget);
+    expect(find.text('হালাল রিযিকের দোয়া'), findsOneWidget);
+    expect(find.text('সূত্র: তিরমিজি'), findsWidgets);
+    expect(find.byKey(const Key('arabic')), findsWidgets);
+  });
+}

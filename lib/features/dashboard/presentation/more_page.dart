@@ -6,6 +6,7 @@ import '../../auth/application/auth_providers.dart';
 import '../../business/domain/business.dart';
 import '../../admin/application/admin_providers.dart';
 import '../../admin/presentation/admin_screen.dart';
+import '../../amol/amol_screen.dart';
 import '../../backup/presentation/backup_screen.dart';
 import '../../privacy/privacy_screen.dart';
 import '../../push/push_service.dart';
@@ -188,6 +189,7 @@ class MorePage extends ConsumerWidget {
               (Icons.shopping_cart_rounded, 'কেনার তালিকা', const PurchasesListScreen()),
               (Icons.notifications_active_rounded, 'তাগাদা পাঠাই', const RemindersScreen()),
               (Icons.calculate_rounded, 'হিসাবের ক্যালকুলেটর', const CalculatorScreen()),
+              (Icons.auto_awesome_rounded, 'ব্যবসায় বরকতের আমল', const AmolScreen()),
             ]),
             ('বিশ্লেষণ', [
               (Icons.star_rounded, 'জনপ্রিয় পণ্য', const ProductRankingScreen(popular: true)),
