@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
 import 'amol_data.dart';
+import 'amol_providers.dart';
 
 /// ব্যবসায়ীর জন্য আমল ও দোয়া। ইন্টারনেট ছাড়াই চলে।
-class AmolScreen extends StatelessWidget {
+class AmolScreen extends ConsumerWidget {
   const AmolScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sections = ref.watch(amolSectionsProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('ব্যবসায় বরকতের আমল')),
       body: ListView(
@@ -26,7 +29,7 @@ class AmolScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          for (final s in amolSections) ...[
+          for (final s in sections) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 0, 0, 8),
               child: Text(s.$1,

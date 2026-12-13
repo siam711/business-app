@@ -7,6 +7,7 @@ import '../../../core/money/money_format.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_format.dart';
 import '../../banners/application/banner_providers.dart';
+import '../../amol/admin_amol_tab.dart';
 import '../application/admin_providers.dart';
 import 'admin_subscription_tab.dart';
 import '../domain/admin.dart';
@@ -18,7 +19,7 @@ class AdminScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return DefaultTabController(
-      length: 6,
+      length: 7,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('অ্যাডমিন'),
@@ -29,6 +30,7 @@ class AdminScreen extends ConsumerWidget {
               Tab(text: 'সাবস্ক্রিপশন'),
               Tab(text: 'ব্যানার'),
               Tab(text: 'নোটিশ'),
+              Tab(text: 'আমল'),
               Tab(text: 'সাপোর্ট'),
               Tab(text: 'গ্রাহক'),
             ],
@@ -39,6 +41,7 @@ class AdminScreen extends ConsumerWidget {
           AdminSubscriptionTab(),
           _BannersTab(),
           _NoticesTab(),
+          AdminAmolTab(),
           _SupportTab(),
           _UsersTab(),
         ]),

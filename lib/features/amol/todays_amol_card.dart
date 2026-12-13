@@ -1,27 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
 import 'amol_data.dart';
+import 'amol_providers.dart';
 import 'amol_screen.dart';
 
-/// আরবিসহ আমলগুলো থেকে দিনের হিসাবে একটা বেছে নেয় (প্রতিদিন নতুন)।
-Amol todaysAmol(DateTime now) {
-  final list = [
-    for (final s in amolSections)
-      for (final a in s.$2)
-        if (a.arabic != null && a.bangla != null) a
-  ];
-  final day = now.difference(DateTime(now.year)).inDays;
-  return list[day % list.length];
-}
-
-class TodaysAmolCard extends StatelessWidget {
+class TodaysAmolCard extends ConsumerWidget {
   const TodaysAmolCard({super.key, this.now});
   final DateTime? now;
 
   @override
-  Widget build(BuildContext context) {
-    final a = todaysAmol(now ?? DateTime.now());
+  Widget build(BuildContext context, WidgetRef ref) {
+    final a = todaysAmolFrom(now ?? DateTime.now(), ref.watch(amolSectionsProvider));
     return GestureDetector(
       key: const Key('todaysAmol'),
       onTap: () => Navigator.of(context)
@@ -48,18 +39,19 @@ class TodaysAmolCard extends StatelessWidget {
                 style: const TextStyle(fontSize: 11.5, color: AppColors.secondaryText)),
           ]),
           const SizedBox(height: 8),
-          Directionality(
-            textDirection: TextDirection.rtl,
-            child: SizedBox(
-              width: double.infinity,
-              child: Text(a.arabic!,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 19, height: 1.8)),
+          if (a.arabic != null)
+            Directionality(
+              textDirection: TextDirection.rtl,
+              child: SizedBox(
+                width: double.infinity,
+                child: Text(a.arabic!,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 19, height: 1.8)),
+              ),
             ),
-          ),
           const SizedBox(height: 4),
-          Text(a.bangla!,
+          Text(a.bangla ?? a.meaning,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 13.5, height: 1.5)),

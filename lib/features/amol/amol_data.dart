@@ -1,6 +1,10 @@
 /// ব্যবসায়ীর জন্য কুরআন-হাদিসের আমল। সূত্রের নাম সবসময় সাথে থাকে।
 class Amol {
   const Amol({
+    this.id,
+    this.section = 'দোয়া',
+    this.showOn,
+    this.active = true,
     required this.title,
     required this.meaning,
     required this.source,
@@ -8,6 +12,12 @@ class Amol {
     this.bangla,
     this.when,
   });
+  final String? id;
+  final String section;
+  final bool active;
+
+  /// এই দিনে হোমের "আজকের আমল" হিসেবে দেখাবে (অ্যাডমিন ঠিক করে, yyyy-MM-dd)।
+  final String? showOn;
   final String title;
   final String? arabic;
 
@@ -16,7 +26,36 @@ class Amol {
   final String meaning;
   final String source;
   final String? when;
+
+  factory Amol.fromJson(Map<String, dynamic> j) => Amol(
+        id: j['id'] as String?,
+        section: (j['section'] as String?) ?? 'দোয়া',
+        title: j['title'] as String,
+        arabic: j['arabic'] as String?,
+        bangla: j['bangla'] as String?,
+        meaning: j['meaning'] as String,
+        source: j['source'] as String,
+        when: j['when_text'] as String?,
+        active: (j['active'] as bool?) ?? true,
+        showOn: j['show_on'] as String?,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'section': section,
+        'title': title,
+        'arabic': arabic,
+        'bangla': bangla,
+        'meaning': meaning,
+        'source': source,
+        'when_text': when,
+        'active': active,
+        'show_on': showOn,
+      };
 }
+
+/// অ্যাডমিনের যোগ করা আমল দেখানোর জন্য ভাগের নাম।
+const amolSectionNames = ['দোয়া', 'কুরআনের আয়াত', 'হাদিসের শিক্ষা', 'অন্যান্য'];
 
 const amolSections = <(String, List<Amol>)>[
   (
