@@ -41,6 +41,7 @@ void main() {
     await t.pumpWidget(MaterialApp(
         home: Scaffold(body: TodaysAmolCard(now: DateTime(2026, 12, 13)))));
     expect(find.text('আজকের আমল'), findsOneWidget);
-    expect(find.textContaining('আল্লাহুম্মা'), findsWidgets);
+    expect(find.text(todaysAmol(DateTime(2026, 12, 13)).bangla!), findsOneWidget);
+    expect(find.text(todaysAmol(DateTime(2026, 12, 13)).arabic!), findsOneWidget);
   });
 }
