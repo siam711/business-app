@@ -3,6 +3,9 @@ on:
   push:
     paths-ignore:
       - 'docs/**'
+      - 'scripts/**'
+      - '**.md'
+      - '.github/workflows/offsite-backup.yml'
   workflow_dispatch:
 permissions:
   contents: write
