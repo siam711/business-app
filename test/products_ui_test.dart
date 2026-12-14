@@ -13,6 +13,36 @@ Widget _app(FakeProductRepository repo) => ProviderScope(
     );
 
 void main() {
+  test('স্টকের দাম: কেনা ও বিক্রয় দামে, মাইনাস স্টক ধরা হয় না', () {
+    const a = Product(
+        id: 'a', name: 'চাল', unit: ProductUnit.piece,
+        salePricePaisa: 7000, costPricePaisa: 6000, stockMilli: 10000);
+    const b = Product(
+        id: 'b', name: 'ডাল', unit: ProductUnit.piece,
+        salePricePaisa: 1000, costPricePaisa: 800, stockMilli: 2500);
+    const c = Product(
+        id: 'c', name: 'তেল', unit: ProductUnit.piece,
+        salePricePaisa: 5000, costPricePaisa: 4000, stockMilli: -3000);
+    expect(stockValuePaisa([a, b, c], byCost: true), 60000 + 2000);
+    expect(stockValuePaisa([a, b, c], byCost: false), 70000 + 2500);
+    expect(stockValuePaisa([], byCost: true), 0);
+  });
+
+  testWidgets('পণ্যের পাতায় মোট স্টকের দাম দেখায়', (t) async {
+    final repo = FakeProductRepository();
+    await repo.add(
+      name: 'চাল',
+      unit: ProductUnit.piece,
+      salePricePaisa: 7000,
+      costPricePaisa: 6000,
+      openingStockMilli: 10000,
+    );
+    await t.pumpWidget(_app(repo));
+    await t.pumpAndSettle();
+    expect(find.text('৳৬০০.০০'), findsOneWidget);
+    expect(find.textContaining('৳৭০০.০০'), findsOneWidget);
+  });
+
   testWidgets('খালি অবস্থা, তারপর নিশ্চিতকরণ দিয়ে পণ্য যোগ', (t) async {
     final repo = FakeProductRepository();
     await t.pumpWidget(_app(repo));

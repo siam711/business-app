@@ -72,3 +72,15 @@ class StockMovement {
   final String? reason;
   final DateTime createdAt;
 }
+
+/// মোট স্টকের দাম (পয়সায়)। শুধু যে পণ্যের স্টক আছে সেগুলো ধরা হয়; স্টক মাইনাস হলে ০।
+/// [byCost] true হলে কেনা দামে, নইলে বিক্রয় দামে।
+int stockValuePaisa(Iterable<Product> list, {required bool byCost}) {
+  var total = 0;
+  for (final p in list) {
+    if (p.stockMilli <= 0) continue;
+    final price = byCost ? p.costPricePaisa : p.salePricePaisa;
+    total += (p.stockMilli * price + 500) ~/ 1000;
+  }
+  return total;
+}
